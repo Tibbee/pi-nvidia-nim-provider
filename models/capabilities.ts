@@ -339,7 +339,50 @@ export const NEMOTRON_35_SUPER_VL_REASONING_CAPABILITY: ReasoningCapability = {
   },
 };
 
+/** Hosted MiniMax M3.1 Flash, 2026-10-25. All five documented top-level
+ * efforts were admitted, with separate reasoning_content on reasoning tasks.
+ * Trace lengths are samples, not proof of effort ordering or an off mode.
+ * https://build.nvidia.com/minimaxai/minimax-m3.1-flash/modelcard
+ */
+export const MINIMAX_M31_FLASH_REASONING_CAPABILITY: ReasoningCapability = {
+  modelId: "minimaxai/minimax-m3.1-flash",
+  semantics: {
+    defaultEnabled: true, canDisable: false, supportsEffort: true,
+    acceptedEfforts: ["low", "medium", "high", "xhigh", "max"],
+    effectiveEffortMapping: { low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" },
+    supportsInterleavedThinking: "unknown", supportsPreservedThinking: "unknown",
+    responseField: "reasoning_content",
+  },
+  nimTransport: { requestEncoding: "reasoning-effort", responseEncoding: "reasoning_content" },
+  verification: {
+    semantics: "documented", requestTransport: "probe-passed", responseTransport: "probe-passed",
+    streaming: "probe-passed", tools: "probe-passed", preservedThinking: "documented",
+  },
+};
+
+/** Hosted Bolt public ID answered without a staging-prefix rewrite on
+ * 2026-10-25. enable_thinking=false returned no reasoning; true returned
+ * separate reasoning_content. It must not inherit generic Nemotron budgets.
+ * https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-bolt-e4b-infer
+ */
+export const NEMOTRON_35_BOLT_REASONING_CAPABILITY: ReasoningCapability = {
+  modelId: "nvidia/nemotron-3.5-bolt-e4b",
+  semantics: {
+    defaultEnabled: true, canDisable: true, supportsEffort: false,
+    acceptedEfforts: [], effectiveEffortMapping: { off: "none", high: "on" },
+    supportsInterleavedThinking: "unknown", supportsPreservedThinking: "unknown",
+    responseField: "reasoning_content",
+  },
+  nimTransport: { requestEncoding: "chat-template-kwargs", responseEncoding: "reasoning_content" },
+  verification: {
+    semantics: "documented", requestTransport: "probe-passed", responseTransport: "probe-passed",
+    streaming: "probe-passed", tools: "probe-passed", preservedThinking: "documented",
+  },
+};
+
 const CAPABILITIES = new Map<string, ReasoningCapability>([
+  [MINIMAX_M31_FLASH_REASONING_CAPABILITY.modelId, MINIMAX_M31_FLASH_REASONING_CAPABILITY],
+  [NEMOTRON_35_BOLT_REASONING_CAPABILITY.modelId, NEMOTRON_35_BOLT_REASONING_CAPABILITY],
   [STEP_5_PREVIEW_REASONING_CAPABILITY.modelId, STEP_5_PREVIEW_REASONING_CAPABILITY],
   [NEMOTRON_35_SUPER_VL_REASONING_CAPABILITY.modelId, NEMOTRON_35_SUPER_VL_REASONING_CAPABILITY],
   [DEEPSEEK_V41_FLASH_REASONING_CAPABILITY.modelId, DEEPSEEK_V41_FLASH_REASONING_CAPABILITY],

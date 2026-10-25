@@ -24,13 +24,25 @@ const cases = [
     name: "step 5 always-on reasoning uses server defaults and preserves image content",
     provider: "nvidia-nim",
     payload: { model: "stepfun-ai/step-5-preview", messages: [{ role: "user", content: [{ type: "text", text: "describe" }, { type: "image_url", image_url: { url: "data:image/png;base64,test" } }] }] },
-    expected: { model: "stepfun-ai/step-5-preview", messages: [{ role: "user", content: [{ type: "text", text: "describe" }, { type: "image_url", image_url: { url: "data:image/png;base64,test" } }] }], max_tokens: 4096 },
+    expected: { model: "stepfun-ai/step-5-preview", messages: [{ role: "user", content: [{ type: "text", text: "describe" }, { type: "image_url", image_url: { url: "data:image/png;base64,test" } }] }], max_tokens: 131072 },
   },
   ...["none", "low", "high"].map(effort => ({
     name: `nemotron 3.5 super VL ${effort} uses kwargs without an invented budget`,
     provider: "nvidia-nim",
     payload: { model: "nvidia/nemotron-3.5-super-vl-120b-a12b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
     expected: { model: "nvidia/nemotron-3.5-super-vl-120b-a12b", messages: [{ role: "user", content: "hello" }], chat_template_kwargs: { enable_thinking: effort !== "none", ...(effort === "low" ? { low_effort: true } : {}) }, max_tokens: 131072 },
+  })),
+  ...["low", "medium", "high", "xhigh", "max"].map(effort => ({
+    name: `MiniMax M3.1 Flash preserves top-level ${effort}`,
+    provider: "nvidia-nim",
+    payload: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 65536 },
+  })),
+  ...[false, true].map(enabled => ({
+    name: `Bolt keeps native thinking ${enabled} and has no inherited reasoning budget`,
+    provider: "nvidia-nim",
+    payload: { model: "nvidia/nemotron-3.5-bolt-e4b", chat_template_kwargs: { enable_thinking: enabled, preserve_thinking: true }, messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "nvidia/nemotron-3.5-bolt-e4b", chat_template_kwargs: { enable_thinking: enabled, preserve_thinking: true }, messages: [{ role: "user", content: "hello" }], max_tokens: 32768 },
   })),
   {
     name: "nemotron 3 super maps low effort and budget",

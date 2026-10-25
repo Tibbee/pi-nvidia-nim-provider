@@ -88,7 +88,7 @@
     "id": "meta/llama-3.2-11b-vision-instruct",
     "supportsVision": true,
     "contextWindow": 128000,
-    "maxOutputTokens": 4096,
+    "maxOutputTokens": 8192,
     "supportsReasoning": false
   },
   {
@@ -123,6 +123,30 @@
     "id": "microsoft/kosmos-2",
     "supportsReasoning": false,
     "supportsVision": false
+  },
+  {
+    "id": "minimaxai/minimax-m3.1-flash",
+    "maxOutputTokens": 65536,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "contextWindow": 1000000,
+    "reasoningEffortValues": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    },
+    "thinkingFormat": "reasoning-effort"
   },
   {
     "id": "nvidia/ai-synthetic-video-detector",
@@ -257,6 +281,20 @@
     "supportsReasoning": true,
     "thinkingFormat": "nemotron-3-super-effort",
     "contextWindow": 1000000,
+    "supportsVision": false
+  },
+  {
+    "id": "nvidia/nemotron-3.5-bolt-e4b",
+    "maxOutputTokens": 32768,
+    "supportsReasoning": true,
+    "exampleRequestExtra": {
+      "skip_special_tokens": false,
+      "chat_template_kwargs": {
+        "enable_thinking": true
+      }
+    },
+    "contextWindow": 65536,
+    "thinkingFormat": "qwen-chat-template",
     "supportsVision": false
   },
   {
@@ -402,7 +440,7 @@
   },
   {
     "id": "stepfun-ai/step-5-preview",
-    "maxOutputTokens": 4096,
+    "maxOutputTokens": 131072,
     "supportsVision": true,
     "supportsReasoning": true,
     "contextWindow": 1048576,

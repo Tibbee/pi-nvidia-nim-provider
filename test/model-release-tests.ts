@@ -16,13 +16,45 @@ const step = STATIC_MODEL_MAP.get("stepfun-ai/step-5-preview")!;
 assert.ok(step);
 assert.deepEqual(step.input, ["text", "image"]);
 assert.equal(step.contextWindow, 1048576);
-assert.equal(step.maxTokens, 4096);
+assert.equal(step.maxTokens, 131072);
 assert.equal(step.reasoning, true);
 assert.equal(step.compat?.supportsReasoningEffort, false);
 assert.equal(step.compat?.requiresReasoningContentOnAssistantMessages, true);
 assert.deepEqual(step.thinkingLevelMap, { off: null, minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(step.id)?.semantics.canDisable, false);
 assert.equal(classifyThinkingFormat(step.id), "none");
+
+assert.equal(STATIC_MODEL_MAP.get("meta/llama-3.2-11b-vision-instruct")?.maxTokens, 8192);
+assert.equal(STATIC_MODEL_MAP.get("openai/gpt-oss-20b")?.maxTokens, 4096,
+  "the documented GPT-OSS hosted cap must not inherit Step's larger allowance");
+
+const mini = STATIC_MODEL_MAP.get("minimaxai/minimax-m3.1-flash")!;
+assert.ok(mini);
+assert.equal(mini.contextWindow, 1000000, "retain the user-selected 1M context trial");
+assert.equal(mini.maxTokens, 65536);
+assert.deepEqual(mini.input, ["text", "image"], "video is not a Pi chat input type");
+assert.equal(mini.reasoning, true);
+assert.equal(mini.reasoningBudget, undefined);
+assert.equal(mini.compat?.supportsReasoningEffort, true);
+assert.equal(mini.compat?.requiresReasoningContentOnAssistantMessages, true);
+assert.deepEqual(mini.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" });
+assert.deepEqual(getReasoningCapability(mini.id)?.semantics.acceptedEfforts, ["low", "medium", "high", "xhigh", "max"]);
+
+const bolt = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-bolt-e4b")!;
+assert.ok(bolt);
+assert.equal(bolt.contextWindow, 65536);
+assert.equal(bolt.maxTokens, 32768, "leave input room within the shared context");
+assert.deepEqual(bolt.input, ["text"]);
+assert.equal(bolt.reasoning, true);
+assert.equal(bolt.reasoningBudget, undefined, "specific Bolt family must precede generic Nemotron");
+assert.equal(findFamily(bolt.id)?.name, "nemotron-3.5-bolt");
+assert.equal(bolt.compat?.thinkingFormat, "qwen-chat-template");
+assert.equal(bolt.compat?.supportsReasoningEffort, false);
+assert.equal(bolt.compat?.supportsDeveloperRole, true);
+assert.deepEqual(bolt.thinkingLevelMap, { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
+assert.equal(getReasoningCapability(bolt.id)?.semantics.canDisable, true);
+assert.equal(STATIC_MODEL_MAP.size, 18);
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 20, "both image models remain registered with the 18 chat models");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);

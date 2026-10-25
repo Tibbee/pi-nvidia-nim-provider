@@ -2,6 +2,43 @@
 
 All notable changes to `pi-extension-nvidia-nim` are documented here.
 
+## [1.18.1] - 2026-10-25
+
+### Changed
+
+- Set MiniMax M3.1 Flash's registered context window to exactly 1,000,000 tokens for user-requested real-work testing, following its model card. Preserve the choice during metadata regeneration. NVIDIA's hosted listing advertises 262,144; larger hosted requests have not been verified.
+- Retain its 65,536-token output allowance, existing reasoning controls and unset sampling defaults.
+- All 14 suites passed with installed Pi; the package dry-run contains 29 files. Long-context hosted testing is deferred to real work.
+
+## [1.18.0] - 2026-10-25
+
+### Added
+
+- MiniMax M3.1 Flash (`minimaxai/minimax-m3.1-flash`): text/image input, the hosted 262,144-token context and 65,536-token output allowance. Expose the five documented effort values verbatim (`low`, `medium`, `high`, `xhigh`, `max`), preserving assistant reasoning on replay. No off/minimal mode or unsupported video input is advertised.
+- Nemotron 3.5 Bolt E4B (`nvidia/nemotron-3.5-bolt-e4b`): text input, 65,536-token shared context and a 32,768-token operating output allowance. Use Pi's native chat-template on/off toggle; a specific family rule prevents inheritance of generic Nemotron reasoning budgets. The public ID and the documentation's staging-prefixed ID both answered, so normal dispatch uses the public ID without a rewrite or fallback.
+- Hosted capability records and regression coverage for exact effort serialization, native thinking toggles, replay, modalities, output defaults, caller overrides, context clamping and sampling omission. The catalog now contains 18 chat models plus both Klein image models.
+
+### Verification boundary
+
+- Both models streamed reasoning and final-answer content through installed Pi 1.4.0 and completed a forced synthetic tool call plus tool-result continuation. MiniMax identified the color of an in-memory synthetic PNG. No user images, files or external tools were used.
+- All five MiniMax effort values were admitted; trace samples do not establish a general depth ordering. Bolt off produced no reasoning while on produced separate reasoning content. One exploratory template request was rate-limited; no retry loop or template-effort feature was added.
+- Hosted allowance admission does not prove full-length generation. Sampling stays unset; existing models, their output allowances, image handlers and generated metadata rows remain unchanged.
+- All 14 suites passed with installed Pi 1.4.0. npm 12.2.1 package dry-run contains 29 files and excludes probe outputs/backups. Deployed 1.18.0 with 18 matching SHA-256 hashes; the live listing exposes both new IDs and all 18 chat models, and deployed request fixtures verify the new output/thinking settings with sampling omitted.
+
+## [1.17.1] - 2026-10-21
+
+### Fixed
+
+- Increase Step 5 Preview's normal output allowance from 4,096 to 131,072 tokens. Its API default was an overly small operating budget for always-on reasoning; the published parameter maximum spans the combined context rather than a separate completion window.
+- Increase Llama 3.2 11B Vision's allowance from 4,096 to 8,192 tokens. NVIDIA's model-specific reference documents 8,192, and the shared chat-completions route accepted it. Update generator fallbacks and the Step override, then regenerate only these two metadata rows.
+- Keep chat sampling parameters unset by default and preserve explicit caller output/sampling choices. Installed-Pi regression coverage verifies both default allowances, caller caps, remaining-context clamping and sampling omission/pass-through.
+
+### Verification and research
+
+- Two bounded hosted requests using synthetic `Reply only OK.` prompts returned HTTP 200 with the new allowances and `finish_reason=stop`. This establishes allowance admission, not generation of a full 128K/8K response.
+- Document the installed Pi 1.3.0 built-in NVIDIA catalog and shared output-sizing behavior, including conflicting catalog versus hosted limits. Step 5 is absent from that bundled catalog. Leave unrelated model limits and thinking handlers unchanged.
+- All 14 suites passed. Package dry-run includes 30 files and excludes research outputs/backups; 18 deployed files match development by SHA-256. The live model listing and installed-Pi request fixtures confirm the raised allowances with sampling omitted.
+
 ## [1.17.0] - 2026-10-17
 
 ### Added

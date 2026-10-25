@@ -150,17 +150,24 @@ function getYardstickFallback(modelId: string): { contextWindow?: number; maxOut
 }
 
 const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTokens?: number }> = {
+  // User-selected 1M context trial, 2026-10-25, following the model card.
+  // The hosted listing advertises 262144; acceptance above it is unverified.
+  // Preserve this override on refresh while real-work testing is in progress.
+  "minimaxai/minimax-m3.1-flash": { contextWindow: 1000000, maxOutputTokens: 65536 },
+  // Hosted build configuration verified 2026-10-25.
+  "nvidia/nemotron-3.5-bolt-e4b": { contextWindow: 65536, maxOutputTokens: 32768 },
   // Hosted playground configurations, 2026-10-17. Super VL's upstream 1M
   // architecture differs from the hosted function's configured 262144 window.
-  "stepfun-ai/step-5-preview": { contextWindow: 1048576, maxOutputTokens: 4096 },
+  "stepfun-ai/step-5-preview": { contextWindow: 1048576, maxOutputTokens: 131072 },
   "nvidia/nemotron-3.5-super-vl-120b-a12b": { contextWindow: 262144, maxOutputTokens: 131072 },
   // GLM-5.3-Flash has no build page at all (only the Flash-free GLM-5.3 card
   // exists), so the slug resolver cannot find a spec for it. Upstream documents
   // image/video input and the same 1M context / 128K generation cap.
   "z-ai/glm-5.3-flash": { contextWindow: 1048576, maxOutputTokens: 131072 },
-  // Pi's built-in NVIDIA catalog reports the hosted Llama 3.2 vision
-  // endpoints as 128K context with 4K/8K output limits.
-  "meta/llama-3.2-11b-vision-instruct": { contextWindow: 128000, maxOutputTokens: 4096 },
+  // The 11B endpoint accepted an 8192-token allowance through the shared
+  // chat route on 2026-10-21, matching NVIDIA's model-specific API reference.
+  // Pi 1.3.0's bundled 4096 value is a catalog default, not a hosted bound.
+  "meta/llama-3.2-11b-vision-instruct": { contextWindow: 128000, maxOutputTokens: 8192 },
   "meta/llama-3.2-90b-vision-instruct": { contextWindow: 128000, maxOutputTokens: 8192 },
   // Kimi K3 is officially listed since 2026-08-28 and the card reports
   // contextWindow 1048576 / maxOutputTokens 65536 / reasoningEffort low,
@@ -188,9 +195,14 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
 // choose — and for DeepSeek V4.1-Flash it is 262,144, matching NVIDIA's
 // "max_tokens of at least 256K" recommendation.
 const MAX_OUTPUT_TOKEN_OVERRIDES: Record<string, number> = {
-  // Step's maximum spans its combined window; use the hosted request default
-  // as the conservative operating budget, as for DeepSeek below.
-  "stepfun-ai/step-5-preview": 4096,
+  // Bolt's schema maximum equals its entire shared context. A 32K operating
+  // allowance leaves input room and was accepted by the hosted public ID.
+  "nvidia/nemotron-3.5-bolt-e4b": 32768,
+  // Step's 4096 API default can be exhausted by its always-on reasoning.
+  // Use a 128K operating budget, accepted by the hosted route on 2026-10-21.
+  // This is not the published 1M combined-window parameter maximum; Pi
+  // independently fits each request to its remaining context.
+  "stepfun-ai/step-5-preview": 131072,
   "deepseek-ai/deepseek-v4.1-flash": 262144,
 };
 
@@ -671,6 +683,8 @@ function buildExactThinkingLevelMap(
 }
 
 function detectThinkingFormat(modelId: string, _text?: string): string | undefined {
+  if (modelId === "minimaxai/minimax-m3.1-flash") return "reasoning-effort";
+  if (modelId === "nvidia/nemotron-3.5-bolt-e4b") return "qwen-chat-template";
   if (modelId === "stepfun-ai/step-5-preview") return "none"; // Always on; no effort control in hosted schema.
   if (modelId === "nvidia/nemotron-3.5-super-vl-120b-a12b") return "nemotron-3-super-effort";
   if (/^meta\/muse-glimmer/.test(modelId)) return "reasoning-effort";
@@ -935,10 +949,21 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
     meta.inputModalities = ["text", "image"];
   }
 
+  // The MiniMax family card documents five effort levels, although the hosted
+  // request schema omits the field. Top-level low/medium/high/xhigh/max were
+  // accepted on 2026-10-25. Do not translate xhigh to max or invent an off mode.
+  if (modelId === "minimaxai/minimax-m3.1-flash") {
+    meta.reasoningEffortValues = ["low", "medium", "high", "xhigh", "max"];
+    meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
+    meta.supportsVision = true;
+    meta.inputModalities = ["text", "image"];
+  }
+
   // ── 2. Apply model-ID-based heuristics for fields still missing ──
-  // Use the hosted configuration rather than the upstream architecture's
-  // larger window. These source fallbacks are backed by build specifications.
-  if (modelId === "nvidia/nemotron-3.5-super-vl-120b-a12b" || modelId === "stepfun-ai/step-5-preview") {
+  // Preserve explicit context choices: hosted build specifications, except
+  // MiniMax's user-selected 1M trial documented alongside its source override.
+  if (["nvidia/nemotron-3.5-super-vl-120b-a12b", "stepfun-ai/step-5-preview",
+    "minimaxai/minimax-m3.1-flash", "nvidia/nemotron-3.5-bolt-e4b"].includes(modelId)) {
     meta.contextWindow = FALLBACK_LIMITS_MAP[modelId].contextWindow;
   }
   if (!meta.thinkingFormat) {

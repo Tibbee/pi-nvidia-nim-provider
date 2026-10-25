@@ -47,6 +47,76 @@ try {
     assert.equal(outgoing.at(-1).content[1].type, "image_url", "vision parts survive the hook");
   }
   assert.equal(calls.length, 8);
+
+  // New model contracts go through the installed serializer and our hook:
+  // preserve MiniMax's xhigh verbatim and Bolt's native boolean toggle.
+  for (const [id, level, expectedEffort, expectedKwargs] of [
+    ...["low", "medium", "high", "xhigh", "max"].map(level =>
+      ["minimaxai/minimax-m3.1-flash", level, level, undefined]),
+    ["nvidia/nemotron-3.5-bolt-e4b", undefined, undefined, { enable_thinking: false, preserve_thinking: true }],
+    ["nvidia/nemotron-3.5-bolt-e4b", "high", undefined, { enable_thinking: true, preserve_thinking: true }],
+  ] as any[]) {
+    const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
+    const options = { apiKey: "dummy-test-key", reasoning: level, maxTokens: 1024,
+      onPayload: (payload: any) => handleBeforeProviderRequest({ payload }, { model: model as never }) ?? payload };
+    const context = { systemPrompt: "Synthetic integration test.",
+      messages: [{ role: "user" as const, content: "2+2?", timestamp: 1 }],
+      tools: [{ name: "record_number", description: "Synthetic test tool.",
+        parameters: { type: "object", properties: { value: { type: "integer" } }, required: ["value"] } }] };
+    const first = await ai.completeSimple(model, context, options);
+    assert.equal(first.stopReason, "stop", first.errorMessage);
+    const sent = calls.at(-1);
+    assert.equal(sent.model, id, "public IDs work without a staging rewrite");
+    assert.equal(sent.reasoning_effort, expectedEffort);
+    assert.deepEqual(sent.chat_template_kwargs, expectedKwargs);
+    assert.equal("reasoning_budget" in sent, false);
+    assert.equal("temperature" in sent, false);
+    assert.equal("top_p" in sent, false);
+    assert.equal(sent.tools[0].function.name, "record_number");
+    assert.equal(sent.messages[0].role, id.startsWith("minimax") ? "system" : "developer");
+    assert.equal(first.content.find((b: any) => b.type === "thinking")?.thinking, "Earlier thought.");
+
+    const content = id.startsWith("minimax")
+      ? [{ type: "text", text: "Describe" }, { type: "image", data: "AA==", mimeType: "image/png" }]
+      : "Continue.";
+    const second = await ai.completeSimple(model, { messages: [first,
+      { role: "user", content, timestamp: 2 }], tools: context.tools }, options);
+    assert.equal(second.stopReason, "stop", second.errorMessage);
+    assert.equal(calls.at(-1).messages.find((m: any) => m.role === "assistant").reasoning_content, "Earlier thought.");
+    if (id.startsWith("minimax")) assert.equal(calls.at(-1).messages.at(-1).content[1].type, "image_url");
+  }
+
+  // Exercise normal Pi dispatch with no caller cap: the raised model budgets
+  // must reach the wire, while sampling remains omitted for server defaults.
+  for (const [id, expectedLimit] of [
+    ["stepfun-ai/step-5-preview", 131072],
+    ["meta/llama-3.2-11b-vision-instruct", 8192],
+    ["minimaxai/minimax-m3.1-flash", 65536],
+    ["nvidia/nemotron-3.5-bolt-e4b", 32768],
+  ] as const) {
+    const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
+    const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };
+    const options = { apiKey: "dummy-test-key", reasoning: id.startsWith("stepfun") ? "high" as const : undefined,
+      onPayload: (payload: any) => handleBeforeProviderRequest({ payload }, { model: model as never }) ?? payload };
+    const generated = await ai.completeSimple(model, context, options);
+    assert.equal(generated.stopReason, "stop", generated.errorMessage);
+    assert.equal(calls.at(-1).max_tokens, expectedLimit);
+    for (const key of ["temperature", "top_p", "top_k", "frequency_penalty", "presence_penalty"]) {
+      assert.equal(key in calls.at(-1), false, `${id}: ${key} remains unset`);
+    }
+
+    await ai.completeSimple(model, context, { ...options, maxTokens: 1024 });
+    assert.equal(calls.at(-1).max_tokens, 1024, "explicit caller limits remain effective");
+
+    await ai.completeSimple({ ...model, contextWindow: 8192 }, context, options);
+    assert.ok(calls.at(-1).max_tokens > 0 && calls.at(-1).max_tokens < 4096,
+      "Pi reduces the model allowance to leave room for prompt and context safety reserve");
+
+    await ai.completeSimple(model, context, { ...options, maxTokens: 1024,
+      temperature: 0.25, samplingParams: { top_p: 0.8 } });
+    assert.equal(calls.at(-1).temperature, 0.25, "future caller sampling controls pass through");
+    assert.equal(calls.at(-1).top_p, 0.8);
+  }
   console.log("Pi chat runtime serialization and stream tests passed");
 } finally {
   globalThis.fetch = originalFetch;

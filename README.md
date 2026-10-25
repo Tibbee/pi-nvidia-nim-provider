@@ -11,9 +11,31 @@ For image generation, you can keep your current chat model. Configure your NVIDI
 ## Features
 
 - Generate images from text prompts and save them to your workspace.
-- Choose from 16 curated chat models for reasoning, coding, and vision.
+- Choose from 18 curated chat models for reasoning, coding, and vision.
 - Use Pi's thinking settings with model-specific request handling.
 - Keep Pi's built-in `openai-completions` streaming implementation.
+
+Version 1.18.1 sets **MiniMax M3.1 Flash** to a **1,000,000-token context**
+for user-requested real-work testing, following the model card. NVIDIA's hosted
+listing advertises 262,144; acceptance above that remains unverified. Its
+65,536-token output allowance and sampling defaults stay unchanged.
+
+Version 1.18.0 adds **MiniMax M3.1 Flash** (text/image,
+65,536-token output allowance) and **Nemotron 3.5 Bolt E4B**
+(text, 65,536-token context, 32,768-token output allowance). MiniMax exposes
+`low`, `medium`, `high`, `xhigh`, and `max`; Bolt exposes an off/on toggle.
+Both completed hosted tool round trips through installed Pi; MiniMax also
+identified a synthetic image correctly. See the [new-model evidence](docs/chat-model-notes.md#model-additions-2026-10-25).
+
+Version 1.17.1 increases Step 5 Preview's default output allowance to **131,072
+tokens** and Llama 3.2 11B Vision's to **8,192 tokens**. Both allowances were
+accepted by NVIDIA's hosted chat route on 2026-10-21. An allowance is a ceiling,
+not a requested answer length; reasoning and the final answer share it. Pi fits
+each request to its remaining context, and explicit caller limits still apply.
+The extension leaves chat sampling parameters, including temperature and top-p,
+unset unless supplied by the caller, so the endpoint uses its defaults.
+See [output limits and the built-in NVIDIA comparison](docs/chat-model-notes.md#output-budgets-and-pi-130-comparison-2026-10-21)
+for the evidence and request behavior.
 
 ## Install
 
@@ -262,7 +284,7 @@ Image generation uses the same build.nvidia.com account and key as chat (40 requ
 
 NVIDIA NIM models do not all use the same thinking controls. The extension translates Pi's thinking settings into the request format each model supports and handles compatibility fixes for older endpoints.
 
-Models with thinking support include DeepSeek V4.1 Flash, GLM-5.3 and GLM-5.3 Flash, Step 5 Preview, Muse Glimmer, DiffusionGemma, Nemotron (3-Nano Omni, 3-Super, 3-Ultra, 3.5 Lightning, 3.5 Super VL), GPT-OSS 20B, and Laguna XS 2.1.
+Models with thinking support include MiniMax M3.1 Flash, DeepSeek V4.1 Flash, GLM-5.3 and GLM-5.3 Flash, Step 5 Preview, Muse Glimmer, DiffusionGemma, Nemotron (3-Nano Omni, 3-Super, 3-Ultra, 3.5 Bolt E4B, 3.5 Lightning, 3.5 Super VL), GPT-OSS 20B, and Laguna XS 2.1.
 
 GLM-5.3 and GLM-5.3 Flash always use thinking and offer `low`, `high`, and `max`. DeepSeek V4.1 Flash offers `off`, `high`, and `max`. Step 5 Preview always reasons and exposes one on level, with no effort/disable control. Nemotron 3.5 Super VL offers `off`, `low`, and `high`; the extension translates them into the playground's chat-template flags. Other models use their own effort levels or on/off controls.
 
@@ -276,6 +298,8 @@ A `probe-passed` transport result means the request shape produced the expected 
 
 | Model | Reasoning control | Request | Response | Streaming | Tools |
 |-------|-------------------|---------|----------|-----------|-------|
+| MiniMax M3.1 Flash | low / medium / high / xhigh / max; no advertised off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content` (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
+| Nemotron 3.5 Bolt E4B | off / on (Pi high) | native `enable_thinking` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Step 5 Preview | always-on; one on level, no effort controls | server defaults (probe-passed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |
 | Nemotron 3.5 Super VL | off / low / high | `enable_thinking` / `low_effort` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-17 | documented |
 | DeepSeek V4.1 Flash | off / high / max | `chat_template_kwargs` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | documented |

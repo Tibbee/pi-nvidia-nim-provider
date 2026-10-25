@@ -11,6 +11,33 @@ export interface ModelFamily {
 
 // Ordered specific → general; first match wins.
 export const MODEL_FAMILIES: ModelFamily[] = [
+  // Hosted MiniMax accepts top-level effort and returns reasoning_content.
+  // Keep the five documented levels verbatim; no verified disable mode.
+  {
+    name: "minimax-m3.1-flash",
+    pattern: /^minimaxai\/minimax-m3\.1-flash$/,
+    compat: {
+      supportsDeveloperRole: false,
+      supportsReasoningEffort: true,
+      requiresReasoningContentOnAssistantMessages: true,
+      maxTokensField: "max_tokens",
+    },
+    thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" },
+  },
+  // Bolt is Gemma-derived and exposes a boolean thinking toggle. Match before
+  // the generic Nemotron family to avoid inheriting its 32768-token budget.
+  {
+    name: "nemotron-3.5-bolt",
+    pattern: /^nvidia\/nemotron-3\.5-bolt-e4b$/,
+    compat: {
+      supportsDeveloperRole: true,
+      supportsReasoningEffort: false,
+      thinkingFormat: "qwen-chat-template",
+      requiresReasoningContentOnAssistantMessages: true,
+      maxTokensField: "max_tokens",
+    },
+    thinkingLevelMap: { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null },
+  },
   // Step 5's hosted checkpoint always reasons. It publishes no effort control;
   // expose one on level and preserve assistant reasoning during tool replay.
   {

@@ -4,6 +4,144 @@ These notes were moved from the README to keep setup instructions easier to find
 
 [Back to the README](../README.md#chat-models-and-thinking-support)
 
+## MiniMax context trial 2026-10-25
+
+Version 1.18.1 registers MiniMax M3.1 Flash with exactly **1,000,000 tokens**
+of context at the user's request, following the model card, so it can be tested
+in real work before Pi compacts at the earlier 262,144-token setting. The
+generator preserves this explicit choice on refresh. NVIDIA's hosted listing
+still advertises 262,144; no request above that threshold has been tested, and
+the larger context must not be described as hosted-verified. The output
+allowance stays 65,536 and sampling remains unset. The original addition's
+evidence below records the earlier configuration.
+
+## Model additions 2026-10-25
+
+Version 1.18.0 adds two chat models, bringing the catalog to **18 chat models
+and two image models**. The existing 52 generated metadata rows were retained;
+only the two new entries were generated with the maintenance tool.
+
+| Model and public ID | Pi inputs | Hosted context | Extension output allowance | Thinking control |
+|---|---|---:|---:|---|
+| MiniMax M3.1 Flash, `minimaxai/minimax-m3.1-flash` | Text, image | 262,144 | 65,536 | low / medium / high / xhigh / max |
+| Nemotron 3.5 Bolt E4B, `nvidia/nemotron-3.5-bolt-e4b` | Text | 65,536 | 32,768 | off / on (Pi high) |
+
+[MiniMax's family card](https://build.nvidia.com/minimaxai/minimax-m3.1-flash/modelcard)
+describes an architecture with up to 1M context. The embedded hosted build
+specification advertises 262,144, which version 1.18.0 registered; version
+1.18.1 overrides it for the user-selected trial described above. Its hosted
+request schema caps completions at 65,536. The family card documents five effort
+levels, and top-level `reasoning_effort` low/medium/high/xhigh/max requests all
+returned HTTP 200. The hosted request schema omits this field, so the transport
+evidence is recorded separately. Samples returned separate `reasoning_content`;
+some simple tasks returned none. These observations do not establish a general
+ordering of reasoning depth, and no off/minimal mode is exposed.
+
+[Bolt's API reference](https://docs.api.nvidia.com/nim/reference/nvidia-nemotron-3_5-bolt-e4b-infer)
+mentions a `stg/` prefix for standalone requests. Both the public and staged IDs
+returned HTTP 200 on the same short off-mode prompt, reporting the public ID in
+the response. The extension uses the public ID as listed by `/v1/models`, with
+no routing rewrite or fallback. Its schema allows 65,536 output tokens, equal
+to its shared context; the generator retains a 32,768 operating allowance.
+`chat_template_kwargs.enable_thinking=false` produced zero reasoning characters;
+true produced a separate reasoning trace. A specific family selects Pi's native
+boolean serializer and prevents a generic Nemotron reasoning budget from being
+injected. No unsupported effort ladder is advertised.
+
+Hosted checks used synthetic prompts, no sampling overrides and no automatic
+retries. Through installed Pi 1.4.0, both models streamed thinking/text and
+completed a forced `record_number(value=7)` call followed by a synthetic tool
+result and a normal final answer. The tool had no external effects. MiniMax
+also identified red in a programmatically generated 64x64 PNG held only in
+memory. Video is documented by the hosted API, but Pi's current chat input
+catalog remains text/image; no video adapter is added here. Tool checks do not
+establish every tool schema or long-running agent workflow.
+
+One exploratory MiniMax template-low request returned 429; the supported
+implementation uses the verified top-level effort field. An invalid top-level
+effort received 400. No raw reasoning, API keys, user images, probe artifacts or
+backup files are retained. Successful short requests establish allowance
+admission, not generation of a full-length response. Assistant reasoning replay
+is retained by the serializer; its effect on reasoning quality remains unmeasured.
+
+The other recently listed models (Nemotron 3.5 Parse, Rerank 8B, Embed 1B and
+Embed 8B) use parsing, reranking or embedding APIs. An agentic harness can call
+them through dedicated tools/adapters, but they are not general chat models to
+select for the agent loop. They are not added to this extension by this release.
+
+## Output budgets and Pi 1.3.0 comparison 2026-10-21
+
+Version 1.17.1 raises Step 5 Preview from 4,096 to **131,072** output tokens
+and Llama 3.2 11B Vision from 4,096 to **8,192**. Both were accepted through
+`https://integrate.api.nvidia.com/v1/chat/completions` with synthetic
+`Reply only OK.` prompts, no sampling overrides, a 25-second timeout and no
+retries. Step returned HTTP 200 in 1.23 seconds; Llama returned HTTP 200 in
+0.58 seconds. Both stopped normally with short answers. These checks establish
+admission of the requested allowance, not completion of a full-length response.
+The generator regenerated only these two rows; all other metadata is preserved.
+
+[Step's hosted reference](https://docs.api.nvidia.com/nim/reference/stepfun-ai-step-5-preview-infer)
+publishes a 4,096 default and a 1,048,576 parameter maximum across the combined
+context. Its always-on reasoning can consume a small allowance before the
+answer. The extension's 131,072 is a chosen operating budget, not a new claim
+about NVIDIA's maximum. [Llama 11B's reference](https://docs.api.nvidia.com/nim/reference/meta-llama-3_2-11b-vision-instruct-infer)
+publishes an 8,192 maximum on the model-specific endpoint; the shared-route
+check confirms that the extension can use this allowance too.
+
+The installed `@earendil-works/pi-ai` and `pi-coding-agent` versions were both
+**1.3.0**. The built-in `nvidia` provider reads generated catalog data from
+`dist/providers/data/nvidia.json`, rather than querying NVIDIA for current
+limits during a request. Its catalog contains 20 chat models: 13 shared with
+this extension, seven built-in-only and three extension-only. Counts describe
+this installed snapshot, not all current upstream releases.
+
+| Model | Built-in Pi 1.3.0 output allowance | Extension 1.17.1 |
+|---|---:|---:|
+| Step 5 Preview | Absent | 131,072 |
+| Llama 3.2 11B Vision | 4,096 | 8,192 |
+| Llama 3.2 90B Vision | 8,192 | 8,192 |
+| Nemotron 3.5 Super VL | 8,192 | 131,072 |
+| Nemotron 3.5 Lightning | 262,144 | 32,768 |
+| Nemotron 3 Ultra | 65,536 | 32,768 |
+| GPT-OSS 20B | 32,768 | 4,096 |
+| DeepSeek V4.1 Flash | 384,000 | 262,144 |
+| Muse Glimmer 30B | 131,072 | 131,072 |
+
+Both providers use Pi's built-in `openai-completions` implementation. In the
+normal `completeSimple`/`streamSimple` path, `buildBaseOptions` starts with
+`options.maxTokens ?? model.maxTokens`, then clamps it against the configured
+context window minus estimated input tokens and a 4,096-token safety reserve.
+The OpenAI serializer sends the result as `max_tokens` for NVIDIA. A smaller
+explicit caller cap wins. A larger explicit cap can also exceed the catalog's
+`maxTokens` if it fits the context: this path does not enforce the catalog
+value as an independent hard server ceiling. The endpoint remains responsible
+for validating its actual limit. Direct low-level streaming callers do not
+necessarily go through this simple-options clamp.
+
+Consequently, a bundled catalog value is neither a live capability probe nor
+proof of a hosted maximum. Keep our hosted evidence where it differs. For
+example, Super VL's bundled context is 1,048,576, while its current hosted build
+configuration is 262,144; the extension retains the latter. Muse Glimmer's
+embedded build schema and API reference disagree about its output ceiling, so
+its existing allowance is retained pending focused hosted verification.
+
+No temperature, top-p or other chat sampling defaults are introduced. With no
+caller/model sampling settings, these fields are omitted and NVIDIA chooses
+its defaults. Explicit caller settings continue through the serializer, so a
+future parameter-control extension can supply them without changing this
+provider. The unrelated fixed Nemotron reasoning-budget behavior identified in
+the audit is not changed by this output-allowance update.
+
+Upstream implementation references (moving `main`; the numeric table above is
+from the locally installed 1.3.0 snapshot):
+
+- [NVIDIA provider registration](https://github.com/earendil-works/pi/blob/main/packages/ai/src/providers/nvidia.ts)
+- [Generated NVIDIA catalog loader](https://github.com/earendil-works/pi/blob/main/packages/ai/src/providers/nvidia.models.ts)
+- [Simple request options and context clamping](https://github.com/earendil-works/pi/blob/main/packages/ai/src/api/simple-options.ts)
+
+Older sections below remain dated historical snapshots. In particular, the
+October 17 record's Step 5 4,096 budget was superseded by version 1.17.1.
+
 ## Catalog audit 2026-10-17
 
 Version 1.15.0 keeps 16 chat models: add Step 5 Preview and Nemotron 3.5 Super

@@ -4,6 +4,34 @@ These notes were moved from the README to keep setup instructions easier to find
 
 [Back to the README](../README.md#chat-models-and-thinking-support)
 
+## Kimi K3.1 Pro (2026-11-19)
+
+Version 1.21.0 registers `moonshotai/kimi-k3.1-pro`. NVIDIA's
+[model card](https://build.nvidia.com/moonshotai/kimi-k3_1-pro/modelcard)
+documents a 1,048,576-token context, and its
+[hosted API reference](https://docs.api.nvidia.com/nim/reference/moonshotai-kimi-k3_1-pro-infer)
+specifies a 65,536-token `max_tokens` ceiling. The
+[Build example](https://build.nvidia.com/moonshotai/kimi-k3_1-pro/build)
+uses 16,384 output tokens and low effort. Pi exposes exactly the four
+documented effort levels (`low`, `medium`, `high`, and `max`) and sends them
+at the top level. It serializes image input and preserves assistant
+`reasoning_content` when continuing a turn.
+
+The authenticated `/v1/models` catalog returned this ID. A non-streaming
+completion timed out after 30 seconds, and a streaming request at the
+documented output ceiling timed out after 65 seconds. A streaming request
+using the Build example's 16,384-token cap and low effort received HTTP 200
+after about 89 seconds, then returned text, separate reasoning, and
+`[DONE]`. The two streaming probes used different wait limits, so they do
+not establish a relationship between the cap and latency. Full context,
+full output length, other effort levels, and hosted image and tool calls
+were not verified.
+
+All 14 suites passed with installed Pi 1.5.2. The Pi tests use a stubbed
+endpoint to verify serialization and replay. The live 1.21.0 deployment
+matched all 18 development file hashes, and `pi --list-models` showed the
+new model under `nvidia-nim`.
+
 ## MiniMax context trial 2026-10-25
 
 Version 1.18.1 registers MiniMax M3.1 Flash with exactly **1,000,000 tokens**

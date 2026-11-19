@@ -11,9 +11,13 @@ For image generation, you can keep your current chat model. Configure your NVIDI
 ## Features
 
 - Generate images from text prompts and save them to your workspace.
-- Choose from 18 curated chat models for reasoning, coding, and vision.
+- Choose from 19 curated chat models for reasoning, coding, and vision.
 - Use Pi's thinking settings with model-specific request handling.
 - Keep Pi's built-in `openai-completions` streaming implementation.
+
+Version 1.21.0 adds **Kimi K3.1 Pro** with text and image input, a 1,048,576-token
+context, a 65,536-token output allowance, and **low, medium, high, and max**
+thinking levels. See the [hosted verification notes](docs/chat-model-notes.md#kimi-k31-pro-2026-11-19).
 
 Version 1.18.1 sets **MiniMax M3.1 Flash** to a **1,000,000-token context**
 for user-requested real-work testing, following the model card. NVIDIA's hosted
@@ -298,6 +302,7 @@ A `probe-passed` transport result means the request shape produced the expected 
 
 | Model | Reasoning control | Request | Response | Streaming | Tools |
 |-------|-------------------|---------|----------|-----------|-------|
+| Kimi K3.1 Pro | low / medium / high / max | top-level `reasoning_effort` | `reasoning_content` replay supported by schema | documented | documented |
 | MiniMax M3.1 Flash | low / medium / high / xhigh / max; no advertised off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content` (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Nemotron 3.5 Bolt E4B | off / on (Pi high) | native `enable_thinking` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Step 5 Preview | always-on; one on level, no effort controls | server defaults (probe-passed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |

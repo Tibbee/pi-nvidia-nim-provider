@@ -2,6 +2,12 @@
 
 All notable changes to `pi-extension-nvidia-nim` are documented here.
 
+## [1.21.0] - 2026-11-19
+
+### Added
+
+- Register Kimi K3.1 Pro (`moonshotai/kimi-k3.1-pro`) with text and image input, a 1,048,576-token context, and NVIDIA's documented 65,536-token output ceiling. Pi sends `low`, `medium`, `high`, and `max` as top-level `reasoning_effort` and preserves assistant reasoning on replay.
+
 ## [1.18.1] - 2026-10-25
 
 ### Changed

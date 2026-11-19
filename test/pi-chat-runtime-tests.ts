@@ -53,6 +53,8 @@ try {
   for (const [id, level, expectedEffort, expectedKwargs] of [
     ...["low", "medium", "high", "xhigh", "max"].map(level =>
       ["minimaxai/minimax-m3.1-flash", level, level, undefined]),
+    ...["low", "medium", "high", "max"].map(level =>
+      ["moonshotai/kimi-k3.1-pro", level, level, undefined]),
     ["nvidia/nemotron-3.5-bolt-e4b", undefined, undefined, { enable_thinking: false, preserve_thinking: true }],
     ["nvidia/nemotron-3.5-bolt-e4b", "high", undefined, { enable_thinking: true, preserve_thinking: true }],
   ] as any[]) {
@@ -73,17 +75,18 @@ try {
     assert.equal("temperature" in sent, false);
     assert.equal("top_p" in sent, false);
     assert.equal(sent.tools[0].function.name, "record_number");
-    assert.equal(sent.messages[0].role, id.startsWith("minimax") ? "system" : "developer");
+    assert.equal(sent.messages[0].role, model.compat?.supportsDeveloperRole === false ? "system" : "developer");
     assert.equal(first.content.find((b: any) => b.type === "thinking")?.thinking, "Earlier thought.");
 
-    const content = id.startsWith("minimax")
+    const useImage = id.startsWith("minimax") || id === "moonshotai/kimi-k3.1-pro";
+    const content = useImage
       ? [{ type: "text", text: "Describe" }, { type: "image", data: "AA==", mimeType: "image/png" }]
       : "Continue.";
     const second = await ai.completeSimple(model, { messages: [first,
       { role: "user", content, timestamp: 2 }], tools: context.tools }, options);
     assert.equal(second.stopReason, "stop", second.errorMessage);
     assert.equal(calls.at(-1).messages.find((m: any) => m.role === "assistant").reasoning_content, "Earlier thought.");
-    if (id.startsWith("minimax")) assert.equal(calls.at(-1).messages.at(-1).content[1].type, "image_url");
+    if (useImage) assert.equal(calls.at(-1).messages.at(-1).content[1].type, "image_url");
   }
 
   // Exercise normal Pi dispatch with no caller cap: the raised model budgets
@@ -93,6 +96,7 @@ try {
     ["meta/llama-3.2-11b-vision-instruct", 8192],
     ["minimaxai/minimax-m3.1-flash", 65536],
     ["nvidia/nemotron-3.5-bolt-e4b", 32768],
+    ["moonshotai/kimi-k3.1-pro", 65536],
   ] as const) {
     const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
     const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };

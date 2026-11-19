@@ -53,8 +53,17 @@ assert.equal(bolt.compat?.supportsReasoningEffort, false);
 assert.equal(bolt.compat?.supportsDeveloperRole, true);
 assert.deepEqual(bolt.thinkingLevelMap, { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(bolt.id)?.semantics.canDisable, true);
-assert.equal(STATIC_MODEL_MAP.size, 18);
-assert.equal(PROVIDER_MODEL_CONFIGS.length, 20, "both image models remain registered with the 18 chat models");
+const kimiPro = STATIC_MODEL_MAP.get("moonshotai/kimi-k3.1-pro")!;
+assert.ok(kimiPro);
+assert.deepEqual(kimiPro.input, ["text", "image"]);
+assert.equal(kimiPro.contextWindow, 1048576);
+assert.equal(kimiPro.maxTokens, 65536);
+assert.equal(kimiPro.reasoning, true);
+assert.equal(classifyThinkingFormat(kimiPro.id), "none", "K3.1 Pro must bypass the retired K3 thinking transform");
+assert.deepEqual(kimiPro.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: "max" });
+
+assert.equal(STATIC_MODEL_MAP.size, 19);
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 21, "both image models remain registered with the 19 chat models");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);

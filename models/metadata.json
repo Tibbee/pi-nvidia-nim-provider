@@ -370,6 +370,29 @@
     "supportsVision": false
   },
   {
+    "id": "moonshotai/kimi-k3.1-pro",
+    "maxOutputTokens": 65536,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "reasoningEffortValues": [
+      "low",
+      "medium",
+      "high",
+      "max"
+    ],
+    "contextWindow": 1048576,
+    "thinkingFormat": "reasoning-effort",
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": null,
+      "max": "max"
+    }
+  },
+  {
     "id": "nvidia/nv-embedqa-mistral-7b-v2",
     "contextWindow": 32768,
     "maxOutputTokens": 8192,

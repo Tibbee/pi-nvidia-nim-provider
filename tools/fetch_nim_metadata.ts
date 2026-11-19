@@ -174,6 +174,7 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
   // high, max — these fallback values now mirror that card and are only
   // used if a future card fetch fails.
   "moonshotai/kimi-k3": { contextWindow: 1048576, maxOutputTokens: 65536 },
+  "moonshotai/kimi-k3.1-pro": { contextWindow: 1048576, maxOutputTokens: 65536 },
   // Non-picker (filtered) entries that the yardstick no longer matches.
   "ibm/granite-34b-code-instruct": { contextWindow: 131072, maxOutputTokens: 8192 },
   "ibm/granite-8b-code-instruct": { contextWindow: 131072, maxOutputTokens: 8192 },
@@ -774,6 +775,7 @@ function detectModelCategory(modelId: string, supportsReasoning: boolean): Model
 // special case.
 export function buildSlugCandidates(modelId: string): string[] {
   const dashed = modelId.replace(/\./g, "-");
+  if (modelId === "moonshotai/kimi-k3.1-pro") return [modelId.replace(".", "_"), modelId, dashed];
   return Array.from(new Set([modelId, dashed]));
 }
 
@@ -954,6 +956,19 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
   // accepted on 2026-10-25. Do not translate xhigh to max or invent an off mode.
   if (modelId === "minimaxai/minimax-m3.1-flash") {
     meta.reasoningEffortValues = ["low", "medium", "high", "xhigh", "max"];
+    meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
+    meta.supportsVision = true;
+    meta.inputModalities = ["text", "image"];
+  }
+
+  // NVIDIA's hosted reference documents the 65,536 max_tokens ceiling and
+  // these four top-level effort values. Pi supports text and image input.
+  if (modelId === "moonshotai/kimi-k3.1-pro") {
+    const limits = FALLBACK_LIMITS_MAP[modelId];
+    meta.contextWindow = limits.contextWindow;
+    meta.maxOutputTokens = limits.maxOutputTokens;
+    meta.thinkingFormat = "reasoning-effort";
+    meta.reasoningEffortValues = ["low", "medium", "high", "max"];
     meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
     meta.supportsVision = true;
     meta.inputModalities = ["text", "image"];

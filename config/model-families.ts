@@ -99,7 +99,7 @@ export const MODEL_FAMILIES: ModelFamily[] = [
   // vision input). Unlisted on the build page but live on the API.
   {
     name: "kimi",
-    pattern: /^moonshotai\/kimi-k3/,
+    pattern: /^moonshotai\/kimi-k3$/,
     compat: {
       supportsDeveloperRole: false,
       thinkingFormat: "deepseek",
@@ -116,6 +116,18 @@ export const MODEL_FAMILIES: ModelFamily[] = [
       low: "low",
       high: "high",
       max: "max",
+    },
+  },
+
+  // K3.1 Pro uses top-level reasoning_effort and supports reasoning replay.
+  {
+    name: "kimi-k3.1-pro",
+    pattern: /^moonshotai\/kimi-k3\.1-pro$/,
+    compat: {
+      supportsDeveloperRole: false,
+      supportsReasoningEffort: true,
+      requiresReasoningContentOnAssistantMessages: true,
+      maxTokensField: "max_tokens",
     },
   },
 

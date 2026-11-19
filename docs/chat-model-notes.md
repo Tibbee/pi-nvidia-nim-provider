@@ -32,6 +32,176 @@ endpoint to verify serialization and replay. The live 1.21.0 deployment
 matched all 18 development file hashes, and `pi --list-models` showed the
 new model under `nvidia-nim`.
 
+## Fallback ladder review 2026-11-05
+
+Version 1.20.1 fixes a latent bug in models/registry.ts:
+buildReasoningEffortThinkingLevelMap omitted xhigh from its rank/allow-list.
+Previously [low, medium, high, xhigh, max] returned xhigh=max; without
+max it returned xhigh=high; [xhigh] alone returned undefined. MiniMax remains
+correct because its explicit metadata map bypasses this helper. Muse Glimmer
+and GPT-OSS use the fallback, but neither declares xhigh in its effort list.
+The metadata scraper's separate buildExactThinkingLevelMap already handles
+xhigh correctly. The registry order now inserts xhigh before max, preserving
+the existing fallback policy for unsupported levels. Three regression cases
+cover these inputs; the first reproduced the failure before the fix.
+Validation: all 14 suites passed with installed Pi 1.5.0; all 18 registered
+model configurations compare identically before/after the fix. Package dry-run
+contains 29 files. No hosted probes are needed for this local mapping defect.
+
+## Hosted thinking and retirement audit 2026-11-03
+
+Version 1.20.0 registers **18 chat models and two image models**. The authenticated
+/v1/models catalog returned 85 IDs. The current public catalog's newest
+chat addition remains Mistral Large 4, already registered; unregistered API IDs
+include older models, specialized services and account-gated routes, not a
+reliable list of new or working chat offerings. No additional chat model is added.
+
+Step 5 Preview now exposes exactly **low / medium / high**, based on
+[StepFun's official guide](https://platform.stepfun.ai/docs/en/guides/models/step-5-preview)
+and its published chat_template.jinja, which consumes reasoning_effort. The hosted
+route admitted low/high top-level efforts and low/high template efforts. An
+initial medium call timed out; timeouts do not reject the setting. Generic gateway
+validation accepts a broader effort enum, which does not establish model support
+for minimal/xhigh/max. No off mode: enable_thinking=false produced inline think
+tags in content rather than disabling reasoning. NVIDIA's hosted reference still
+omits the effort selector. Admission plus vendor documentation supports the
+three-level ladder; reasoning depth ordering has not been measured.
+
+MiniMax M3.1 Flash retains **low / medium / high / xhigh / max**. Low and medium
+returned HTTP 200 on the first arithmetic prompt; high/xhigh/max succeeded on a
+second bounded prompt after a timeout and rate limits. This verifies transport
+admission, not monotonic reasoning depth. Both top-level none and template
+enable_thinking=false returned separate reasoning. It is not a usable off/on-only
+model. Its 1,000,000-token context trial and 65,536 output allowance are unchanged.
+
+Other controls were inspected through installed Pi serialization and bounded
+hosted probes. Mistral Large 4 low/medium succeeded; high timed out. Nano Omni
+off/on, Ultra off/on, Lightning off/low-effort/on, Super VL off/low/high, Bolt
+off/on and Laguna off/on request shapes were admitted. Simple prompts may yield
+no reasoning even with thinking enabled. Older Pi labels such as minimal/medium/
+xhigh can alias the same boolean or effort; they are not additional independent
+model capabilities. No new depth ladder is inferred from acceptance alone.
+DeepSeek, Gemma 4, Muse Glimmer, GPT-OSS and GLM-5.3 Flash remain inconclusive
+for fresh live verification because of timeouts or routing failures. DiffusionGemma
+answered the short availability request, but its longer thinking probes timed out.
+Previously documented controls remain unchanged for inconclusive models.
+
+GLM-5.3 returned **HTTP 410** with retirement wording; remove its generated row
+and add its ID to the refresh exclusion set. Do not remove GLM-5.3 Flash or the
+404/timeout models. The availability sweep used one tiny request per chat model
+with 12-second deadlines; thinking probes used synthetic arithmetic, 1,024-token
+allowances and 15-second deadlines (focused follow-ups: 2,048 / 25 seconds).
+No sampling overrides, automatic retries, user content or raw reasoning retained.
+
+| Model | Availability observation |
+|---|---|
+| google/diffusiongemma-26b-a4b-it | responding (HTTP 200) |
+| deepseek-ai/deepseek-v4.1-flash | inconclusive |
+| meta/llama-3.2-11b-vision-instruct | inconclusive (HTTP 404) |
+| google/gemma-4-31b-it | inconclusive |
+| meta/llama-3.2-90b-vision-instruct | inconclusive |
+| meta/muse-glimmer-30b | inconclusive |
+| minimaxai/minimax-m3.1-flash | responding (HTTP 200) |
+| mistralai/mistral-large-4-1t-a52b | responding (HTTP 200) |
+| nvidia/nemotron-3-super-120b-a12b | inconclusive (HTTP 404) |
+| nvidia/nemotron-3-nano-omni-30b-a3b-reasoning | responding (HTTP 200) |
+| nvidia/nemotron-3.5-bolt-e4b | responding (HTTP 200) |
+| nvidia/nemotron-3-ultra-550b-a55b | responding (HTTP 200) |
+| nvidia/nemotron-3.5-lightning-30b-a3b | responding (HTTP 200) |
+| nvidia/nemotron-3.5-super-vl-120b-a12b | responding (HTTP 200) |
+| poolside/laguna-xs-2.1 | responding (HTTP 200) |
+| openai/gpt-oss-20b | inconclusive |
+| z-ai/glm-5.3 | retired (HTTP 410) |
+| stepfun-ai/step-5-preview | responding (HTTP 200) |
+| z-ai/glm-5.3-flash | inconclusive |
+
+Reproduction: npm run audit:retirements; installed-Pi fixture checks use
+PI_NODE_MODULES=E:/Munka/Node/Tools/node_modules with npm test,
+npm run test:pi-images and npm run test:pi-chat. Pi 1.5 rounds fractional
+integer tool arguments; the integration fixture covers that and older rejection.
+Long-context/output capacity and every tool combination remain unmeasured.
+
+Current Pi-visible settings (aliases do not imply independent controls):
+
+| Registered chat model | Visible thinking labels |
+|---|---|
+| deepseek-ai/deepseek-v4.1-flash | off / high / max |
+| google/diffusiongemma-26b-a4b-it | off / minimal / low / medium / high |
+| google/gemma-4-31b-it | off / minimal / low / medium / high |
+| meta/llama-3.2-11b-vision-instruct | off |
+| meta/llama-3.2-90b-vision-instruct | off |
+| meta/muse-glimmer-30b | off / minimal / low / medium / high / xhigh / max |
+| minimaxai/minimax-m3.1-flash | low / medium / high / xhigh / max |
+| mistralai/mistral-large-4-1t-a52b | low / medium / high |
+| nvidia/nemotron-3-nano-omni-30b-a3b-reasoning | off / minimal / low / medium / high |
+| nvidia/nemotron-3-super-120b-a12b | off / minimal / low / medium / high / xhigh |
+| nvidia/nemotron-3-ultra-550b-a55b | off / minimal / low / medium / high / xhigh |
+| nvidia/nemotron-3.5-bolt-e4b | off / high |
+| nvidia/nemotron-3.5-lightning-30b-a3b | off / minimal / low / medium / high / xhigh |
+| nvidia/nemotron-3.5-super-vl-120b-a12b | off / low / high |
+| openai/gpt-oss-20b | minimal / low / medium / high / xhigh |
+| poolside/laguna-xs-2.1 | off / minimal / low / medium / high |
+| stepfun-ai/step-5-preview | low / medium / high |
+| z-ai/glm-5.3-flash | low / high / max |
+
+Validation: all 14 suites passed with installed Pi 1.5.0, including Step
+effort serialization, reasoning replay, caller caps, sampling omission and
+retirement exclusion. Only Step metadata changed and GLM-5.3 was removed
+from the previously registered entries; the pre-existing Mistral addition
+is preserved. Step medium timed out again on a 25-second follow-up, so its
+semantic support comes from the vendor guide rather than fresh successful
+admission. No conclusion about relative reasoning depth follows from these probes.
+
+## Mistral Large 4 (2026-10-30)
+
+Version 1.19.0 adds **Mistral Large 4**
+(`mistralai/mistral-large-4-1t-a52b`), listed on build.nvidia.com on
+2026-10-29. The catalog now contains **19 chat models and two image models**.
+The new row was generated with the maintenance tool; every existing metadata
+row was preserved.
+
+| Field | Registered value | Evidence |
+|---|---|---|
+| Input | text, image | Hosted card and live image request |
+| Hosted context | 262,144 | Build card; the API reference and vendor card describe a 1M combined window |
+| Output allowance | 131,072 | 262,144 is the published `max_tokens` maximum and was admitted; the API default is 4,096 |
+| Reasoning control | low / medium / high; high default, no off mode | Vendor documentation plus live probes |
+| Response field | separate `reasoning_content` | Live probes and streaming test |
+
+The hosted request schema advertises only `none` and `high`, which conflicts
+with the vendor's documented `low` / `medium` / `high` ladder. Live probes on
+2026-10-30 resolved it in the vendor's favour: `low`, `medium`, and `high` all
+returned HTTP 200 with separate `reasoning_content`; `none` and `max` returned
+HTTP 400. The extension therefore exposes exactly three levels and hides
+`off`, `minimal`, `xhigh`, and `max` instead of aliasing them onto a neighbour.
+A baseline request also reasoned without an explicit effort, matching the
+vendor's high default.
+
+The 262,144 `max_tokens` ceiling equals the hosted context window, so it bounds
+the parameter rather than describing an operating budget. Probes with
+`max_tokens: 262144` and `max_tokens: 131072` both returned HTTP 200, and the
+extension ships 131,072 so a request still has room for input. This establishes
+allowance admission, not generation of a full-length response. The API
+reference and vendor card both describe a 1M-token combined context, but the
+hosted card reports 262K and no request above that threshold was tested; the
+extension registers the hosted configuration.
+
+Mistral Large 4 has its own family rule ahead of the legacy `mistralai/*`
+catch-all. It keeps `requiresToolResultName`, uses native top-level
+`reasoning_effort`, and replays assistant `reasoning_content`; it does not set
+`requiresThinkingAsText`. A synthetic streaming request returned 21 chunks with
+reasoning deltas and a normal `stop`, and an in-memory PNG data URL was accepted
+with HTTP 200. A replay request carrying assistant `reasoning_content` was
+accepted, and a forced `record_number` call returned standard OpenAI-format
+`tool_calls`; its tool-result continuation returned HTTP 200. Structured
+outputs remain documented, not exercised. Sampling parameters remain unset
+unless the caller supplies them.
+
+References:
+[hosted card](https://build.nvidia.com/mistralai/mistral-large-4-1t-a52b),
+[API reference](https://docs.api.nvidia.com/nim/reference/mistralai-mistral-large-4-1t-a52b-infer),
+[vendor model card](https://docs.mistral.ai/models/mistral-large-4-0).
+
 ## MiniMax context trial 2026-10-25
 
 Version 1.18.1 registers MiniMax M3.1 Flash with exactly **1,000,000 tokens**

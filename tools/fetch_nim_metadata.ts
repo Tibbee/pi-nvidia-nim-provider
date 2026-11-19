@@ -183,6 +183,10 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
   // DeepSeek V4.1-Flash's card publishes the full 1,048,576-token combined
   // window (matching the API reference) and a 262,144-token max_tokens default.
   "deepseek-ai/deepseek-v4.1-flash": { contextWindow: 1048576, maxOutputTokens: 262144 },
+  // Mistral Large 4's hosted card reports a 262,144-token context, although
+  // NVIDIA's API reference and the vendor card describe a 1M combined window.
+  // Register the hosted configuration; no request above 262K has been tested.
+  "mistralai/mistral-large-4-1t-a52b": { contextWindow: 262144, maxOutputTokens: 131072 },
 };
 
 // Some cards publish max_tokens.maximum as the whole combined input+output
@@ -205,9 +209,15 @@ const MAX_OUTPUT_TOKEN_OVERRIDES: Record<string, number> = {
   // independently fits each request to its remaining context.
   "stepfun-ai/step-5-preview": 131072,
   "deepseek-ai/deepseek-v4.1-flash": 262144,
+  // Mistral Large 4's published 262,144 max_tokens ceiling equals its whole
+  // hosted context. The hosted route admitted 262,144 on 2026-10-30; use
+  // 131,072 as the operating allowance so a request still has input room.
+  "mistralai/mistral-large-4-1t-a52b": 131072,
 };
 
 const RETIRED_MODEL_IDS = new Set<string>([
+  // Explicit hosted HTTP 410 retirement response, checked 2026-11-03.
+  "z-ai/glm-5.3",
   // Explicit HTTP 410 + past NVIDIA card notices, checked 2026-10-17.
   "mistralai/mistral-nemotron",
   "moonshotai/kimi-k3",
@@ -685,8 +695,9 @@ function buildExactThinkingLevelMap(
 
 function detectThinkingFormat(modelId: string, _text?: string): string | undefined {
   if (modelId === "minimaxai/minimax-m3.1-flash") return "reasoning-effort";
+  if (modelId === "mistralai/mistral-large-4-1t-a52b") return "reasoning-effort";
   if (modelId === "nvidia/nemotron-3.5-bolt-e4b") return "qwen-chat-template";
-  if (modelId === "stepfun-ai/step-5-preview") return "none"; // Always on; no effort control in hosted schema.
+  if (modelId === "stepfun-ai/step-5-preview") return "reasoning-effort";
   if (modelId === "nvidia/nemotron-3.5-super-vl-120b-a12b") return "nemotron-3-super-effort";
   if (/^meta\/muse-glimmer/.test(modelId)) return "reasoning-effort";
   // Both the dash-suffixed releases and the dotted V4.1+ line accept thinking
@@ -961,6 +972,24 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
     meta.inputModalities = ["text", "image"];
   }
 
+  // StepFun's official guide and template document low/medium/high. Hosted
+  // admission was checked 2026-11-03; no off or extended effort is advertised.
+  if (modelId === "stepfun-ai/step-5-preview") {
+    meta.reasoningEffortValues = ["low", "medium", "high"];
+    meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
+  }
+
+  // Mistral Large 4 documents low/medium/high with high as the default. The
+  // hosted schema advertises only none/high, so probes are the authority:
+  // low/medium/high returned HTTP 200 with separate reasoning_content on
+  // 2026-10-30, while none and max returned HTTP 400. No off mode exists.
+  if (modelId === "mistralai/mistral-large-4-1t-a52b") {
+    meta.reasoningEffortValues = ["low", "medium", "high"];
+    meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
+    meta.supportsVision = true;
+    meta.inputModalities = ["text", "image"];
+  }
+
   // NVIDIA's hosted reference documents the 65,536 max_tokens ceiling and
   // these four top-level effort values. Pi supports text and image input.
   if (modelId === "moonshotai/kimi-k3.1-pro") {
@@ -978,7 +1007,8 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
   // Preserve explicit context choices: hosted build specifications, except
   // MiniMax's user-selected 1M trial documented alongside its source override.
   if (["nvidia/nemotron-3.5-super-vl-120b-a12b", "stepfun-ai/step-5-preview",
-    "minimaxai/minimax-m3.1-flash", "nvidia/nemotron-3.5-bolt-e4b"].includes(modelId)) {
+    "minimaxai/minimax-m3.1-flash", "nvidia/nemotron-3.5-bolt-e4b",
+    "mistralai/mistral-large-4-1t-a52b"].includes(modelId)) {
     meta.contextWindow = FALLBACK_LIMITS_MAP[modelId].contextWindow;
   }
   if (!meta.thinkingFormat) {

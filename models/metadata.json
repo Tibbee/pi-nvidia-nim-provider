@@ -149,6 +149,51 @@
     "thinkingFormat": "reasoning-effort"
   },
   {
+    "id": "mistralai/mistral-large-4-1t-a52b",
+    "maxOutputTokens": 131072,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "reasoningEffortValues": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": null,
+      "max": null
+    },
+    "contextWindow": 262144,
+    "thinkingFormat": "reasoning-effort"
+  },
+  {
+    "id": "moonshotai/kimi-k3.1-pro",
+    "maxOutputTokens": 65536,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "reasoningEffortValues": [
+      "low",
+      "medium",
+      "high",
+      "max"
+    ],
+    "contextWindow": 1048576,
+    "thinkingFormat": "reasoning-effort",
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": null,
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": null,
+      "max": "max"
+    }
+  },
+  {
     "id": "nvidia/ai-synthetic-video-detector",
     "supportsReasoning": false,
     "supportsVision": false
@@ -370,29 +415,6 @@
     "supportsVision": false
   },
   {
-    "id": "moonshotai/kimi-k3.1-pro",
-    "maxOutputTokens": 65536,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "reasoningEffortValues": [
-      "low",
-      "medium",
-      "high",
-      "max"
-    ],
-    "contextWindow": 1048576,
-    "thinkingFormat": "reasoning-effort",
-    "thinkingLevelMap": {
-      "off": null,
-      "minimal": null,
-      "low": "low",
-      "medium": "medium",
-      "high": "high",
-      "xhigh": null,
-      "max": "max"
-    }
-  },
-  {
     "id": "nvidia/nv-embedqa-mistral-7b-v2",
     "contextWindow": 32768,
     "maxOutputTokens": 8192,
@@ -467,34 +489,21 @@
     "supportsVision": true,
     "supportsReasoning": true,
     "contextWindow": 1048576,
-    "thinkingFormat": "none"
-  },
-  {
-    "id": "z-ai/glm-5.3",
-    "supportsReasoning": true,
-    "contextWindow": 1048576,
     "reasoningEffortValues": [
       "low",
-      "high",
-      "max"
+      "medium",
+      "high"
     ],
     "thinkingLevelMap": {
       "off": null,
       "minimal": null,
       "low": "low",
-      "medium": null,
+      "medium": "medium",
       "high": "high",
       "xhigh": null,
-      "max": "max"
+      "max": null
     },
-    "exampleRequestExtra": {
-      "chat_template_kwargs": {
-        "clear_thinking": true
-      }
-    },
-    "thinkingFormat": "reasoning-effort",
-    "maxOutputTokens": 131072,
-    "supportsVision": false
+    "thinkingFormat": "reasoning-effort"
   },
   {
     "id": "z-ai/glm-5.3-flash",

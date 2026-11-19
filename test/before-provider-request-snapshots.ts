@@ -38,6 +38,18 @@ const cases = [
     payload: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
     expected: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 65536 },
   })),
+  ...["low", "medium", "high"].map(effort => ({
+    name: `Mistral Large 4 preserves top-level ${effort}`,
+    provider: "nvidia-nim",
+    payload: { model: "mistralai/mistral-large-4-1t-a52b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "mistralai/mistral-large-4-1t-a52b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
+  })),
+  {
+    name: "Mistral Large 4 without an effort only backfills max_tokens",
+    provider: "nvidia-nim",
+    payload: { model: "mistralai/mistral-large-4-1t-a52b", messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "mistralai/mistral-large-4-1t-a52b", messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
+  },
   ...[false, true].map(enabled => ({
     name: `Bolt keeps native thinking ${enabled} and has no inherited reasoning budget`,
     provider: "nvidia-nim",
@@ -178,15 +190,15 @@ const cases = [
     expected: undefined,
   },
   {
-    name: "glm-5.3 keeps reasoning_effort top-level and adds clear_thinking",
+    name: "glm-5.3-flash keeps reasoning_effort top-level and adds clear_thinking",
     provider: "nvidia-nim",
     payload: {
-      model: "z-ai/glm-5.3",
+      model: "z-ai/glm-5.3-flash",
       reasoning_effort: "high",
       messages: [{ role: "user", content: "hello" }],
     },
     expected: {
-      model: "z-ai/glm-5.3",
+      model: "z-ai/glm-5.3-flash",
       messages: [{ role: "user", content: "hello" }],
       reasoning_effort: "high",
       chat_template_kwargs: { clear_thinking: true },
@@ -212,14 +224,14 @@ const cases = [
     },
   },
   {
-    name: "glm-5.3 without a thinking level only backfills max_tokens",
+    name: "glm-5.3-flash without a thinking level only backfills max_tokens",
     provider: "nvidia-nim",
     payload: {
-      model: "z-ai/glm-5.3",
+      model: "z-ai/glm-5.3-flash",
       messages: [{ role: "user", content: "hello" }],
     },
     expected: {
-      model: "z-ai/glm-5.3",
+      model: "z-ai/glm-5.3-flash",
       messages: [{ role: "user", content: "hello" }],
       max_tokens: 131072,
     },

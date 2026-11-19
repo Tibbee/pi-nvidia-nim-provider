@@ -38,18 +38,18 @@ export const MODEL_FAMILIES: ModelFamily[] = [
     },
     thinkingLevelMap: { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null },
   },
-  // Step 5's hosted checkpoint always reasons. It publishes no effort control;
-  // expose one on level and preserve assistant reasoning during tool replay.
+  // StepFun documents low/medium/high; hosted probes admit these settings.
+  // The checkpoint always reasons: enable_thinking=false leaks inline tags.
   {
     name: "step-5-preview",
     pattern: /^stepfun-ai\/step-5-preview$/,
     compat: {
       supportsDeveloperRole: false,
-      supportsReasoningEffort: false,
+      supportsReasoningEffort: true,
       requiresReasoningContentOnAssistantMessages: true,
       maxTokensField: "max_tokens",
     },
-    thinkingLevelMap: { off: null, minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null },
+    thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null },
   },
   // Specific to the hosted VL release: use the documented none/low/high
   // translation, without inheriting the generic Nemotron reasoning budget.
@@ -243,6 +243,23 @@ export const MODEL_FAMILIES: ModelFamily[] = [
       supportsReasoningEffort: false,
       maxTokensField: "max_tokens",
     },
+  },
+
+  // Mistral Large 4 accepts top-level reasoning_effort (low/medium/high,
+  // high by default) and returns separate reasoning_content. Probes on
+  // 2026-10-30 rejected none/max with HTTP 400, so no off level is exposed.
+  // Match before the legacy Mistral family to avoid thinking-as-text replay.
+  {
+    name: "mistral-large-4",
+    pattern: /^mistralai\/mistral-large-4/,
+    compat: {
+      supportsDeveloperRole: false,
+      supportsReasoningEffort: true,
+      requiresToolResultName: true,
+      requiresReasoningContentOnAssistantMessages: true,
+      maxTokensField: "max_tokens",
+    },
+    thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null },
   },
 
   // Mistral needs tool result names and thinking-as-text.

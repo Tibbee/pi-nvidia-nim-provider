@@ -4,9 +4,53 @@ All notable changes to `pi-extension-nvidia-nim` are documented here.
 
 ## [1.21.0] - 2026-11-19
 
+This npm release includes the changes recorded in 1.19.0 through 1.20.1,
+which were deployed locally after the previous npm release, 1.18.1.
+
 ### Added
 
 - Register Kimi K3.1 Pro (`moonshotai/kimi-k3.1-pro`) with text and image input, a 1,048,576-token context, and NVIDIA's documented 65,536-token output ceiling. Pi sends `low`, `medium`, `high`, and `max` as top-level `reasoning_effort` and preserves assistant reasoning on replay.
+- Include Mistral Large 4 with text and image input and its three hosted thinking levels.
+
+### Changed
+
+- Expose Step 5 Preview's low, medium, and high thinking levels. Remove the retired GLM-5.3 and retain GLM-5.3 Flash.
+
+### Fixed
+
+- Preserve native `xhigh` in the fallback thinking ladder.
+
+## [1.20.1] - 2026-11-05
+
+### Fixed
+
+- Recognize native xhigh in the registry's fallback reasoning ladder instead of discarding it and aliasing it to max/high. Preserve existing sparse-ladder fallback behavior and explicit model maps.
+- Add regression cases for xhigh with max, without max, and as the only supported effort. The regression failed before the fix; current registered model configurations remain unchanged.
+
+## [1.20.0] - 2026-11-03
+
+### Changed
+
+- Expose Step 5 Preview's documented low/medium/high efforts through native Pi reasoning_effort; preserve reasoning replay and its 131,072-token output allowance. No off/minimal/xhigh/max mode is advertised.
+- Remove GLM-5.3 only after explicit hosted HTTP 410 retirement evidence; prevent metadata refresh from restoring it. Retain all timeout and account-gated models, including GLM-5.3 Flash. The current list has 18 chat models and two image models.
+- Record fresh catalog, thinking-admission and toggle checks. MiniMax retains five documented efforts and its existing 1M context trial; none/false did not disable its reasoning. Step false exposed inline think tags. Admission does not establish effort-depth ordering.
+- Update regression coverage for Step's exact ladder, retired-row exclusion, model counts and Pi 1.5's integer coercion.
+
+- All 14 suites passed on installed Pi 1.5.0; current live observations and their verification limits are consolidated in docs/chat-model-notes.md.
+
+## [1.19.0] - 2026-10-30
+
+### Added
+
+- Mistral Large 4 (`mistralai/mistral-large-4-1t-a52b`): text/image input, the hosted 262,144-token context, and a 131,072-token operating output allowance. Expose exactly `low`, `medium`, and `high` effort levels; `none` and `max` returned HTTP 400, so no off mode is advertised. Preserve assistant `reasoning_content` on replay.
+- A dedicated `mistral-large-4` family ahead of the legacy `mistralai/*` rule: top-level `reasoning_effort`, `requiresToolResultName`, and no `requiresThinkingAsText`. Metadata carries the exact three-level ladder and `reasoning-effort` format; no custom request transform is needed.
+- The metadata generator preserves the hosted context and operating allowance on refresh, and emits the probe-verified effort ladder instead of the hosted schema's incomplete `none`/`high` enum.
+
+### Verification boundary
+
+- Hosted probes on 2026-10-30: baseline reasoning on by default; `low`, `medium`, and `high` returned HTTP 200 with separate `reasoning_content`; `none` and `max` returned HTTP 400. A streaming request returned reasoning deltas and a normal stop. An in-memory PNG data URL was accepted with HTTP 200. `max_tokens: 262144` and `131,072` were admitted, and an assistant `reasoning_content` replay was accepted; allowance admission does not prove full-length generation, and the extension ships 131,072.
+- The API reference and vendor card describe a 1M combined context, but the hosted card reports 262K and no request above it was tested. The extension registers the hosted configuration. A forced `record_number` call returned OpenAI-format `tool_calls`, and its tool-result continuation returned HTTP 200; structured outputs remain documented, not exercised. Sampling remains unset unless the caller supplies it.
+- All 14 suites passed with installed Pi 1.4.0. Deployed 1.19.0 with 18 matching SHA-256 hashes; the live listing exposes the new ID with a 262,144-token context and 131,072-token output allowance, reasoning and vision enabled.
 
 ## [1.18.1] - 2026-10-25
 

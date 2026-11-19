@@ -17,7 +17,7 @@ interface MetadataEntry {
   exampleRequestExtra?: Record<string, unknown>;
 }
 
-const REASONING_EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "max"] as const;
+const REASONING_EFFORT_ORDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 type ReasoningEffort = (typeof REASONING_EFFORT_ORDER)[number];
 
 function reasoningEffortRank(value: string): number | undefined {

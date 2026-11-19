@@ -19,6 +19,20 @@ Version 1.21.0 adds **Kimi K3.1 Pro** with text and image input, a 1,048,576-tok
 context, a 65,536-token output allowance, and **low, medium, high, and max**
 thinking levels. See the [hosted verification notes](docs/chat-model-notes.md#kimi-k31-pro-2026-11-19).
 
+Version 1.20.1 fixes fallback reasoning-ladder handling of native `xhigh`.
+Existing registered model settings, including MiniMax's explicit ladder, stay the same.
+
+Version 1.20.0 exposes Step 5 Preview efforts **low, medium, high** and removes
+retired GLM-5.3 (hosted HTTP 410). MiniMax retains its five effort levels; no
+verified off mode is exposed for either model. See the [current audit](docs/chat-model-notes.md#hosted-thinking-and-retirement-audit-2026-11-03).
+
+Version 1.19.0 adds **Mistral Large 4** (`mistralai/mistral-large-4-1t-a52b`):
+text/image input, a **262,144-token hosted context**, and a **131,072-token
+output allowance**. It exposes `low`, `medium`, and `high` reasoning; live
+probes rejected `none` and `max`, so there is no off level. Streaming, separate
+`reasoning_content`, and image input were confirmed on 2026-10-30. See the
+[model evidence](docs/chat-model-notes.md#mistral-large-4-2026-10-30).
+
 Version 1.18.1 sets **MiniMax M3.1 Flash** to a **1,000,000-token context**
 for user-requested real-work testing, following the model card. NVIDIA's hosted
 listing advertises 262,144; acceptance above that remains unverified. Its
@@ -129,7 +143,7 @@ Select a model through `/model` or `Ctrl+P`, or run:
 
 ```bash
 pi --provider nvidia-nim \
-  --model z-ai/glm-5.3 \
+  --model z-ai/glm-5.3-flash \
   --thinking high \
   -p "Explain how to reverse a linked list."
 ```
@@ -288,11 +302,11 @@ Image generation uses the same build.nvidia.com account and key as chat (40 requ
 
 NVIDIA NIM models do not all use the same thinking controls. The extension translates Pi's thinking settings into the request format each model supports and handles compatibility fixes for older endpoints.
 
-Models with thinking support include MiniMax M3.1 Flash, DeepSeek V4.1 Flash, GLM-5.3 and GLM-5.3 Flash, Step 5 Preview, Muse Glimmer, DiffusionGemma, Nemotron (3-Nano Omni, 3-Super, 3-Ultra, 3.5 Bolt E4B, 3.5 Lightning, 3.5 Super VL), GPT-OSS 20B, and Laguna XS 2.1.
+Models with thinking support include Mistral Large 4, MiniMax M3.1 Flash, DeepSeek V4.1 Flash, GLM-5.3 Flash, Step 5 Preview, Muse Glimmer, DiffusionGemma, Nemotron (3-Nano Omni, 3-Super, 3-Ultra, 3.5 Bolt E4B, 3.5 Lightning, 3.5 Super VL), GPT-OSS 20B, and Laguna XS 2.1.
 
-GLM-5.3 and GLM-5.3 Flash always use thinking and offer `low`, `high`, and `max`. DeepSeek V4.1 Flash offers `off`, `high`, and `max`. Step 5 Preview always reasons and exposes one on level, with no effort/disable control. Nemotron 3.5 Super VL offers `off`, `low`, and `high`; the extension translates them into the playground's chat-template flags. Other models use their own effort levels or on/off controls.
+GLM-5.3 Flash always use thinking and offer `low`, `high`, and `max`. Mistral Large 4 also always reasons and accepts `low`, `medium`, and `high`; its high level is the endpoint default and there is no off mode. DeepSeek V4.1 Flash offers `off`, `high`, and `max`. Step 5 Preview always reasons and exposes low, medium, and high; no disable mode is advertised. Nemotron 3.5 Super VL offers `off`, `low`, and `high`; the extension translates them into the playground's chat-template flags. Other models use their own effort levels or on/off controls.
 
-The 2026-10-17 retirement audit removed **Mistral Nemotron** (notice: September 27/28) and **Kimi K3** (October 14/15), both confirmed by explicit HTTP 410 responses. **GLM-5.3 stays registered**: its announced October 27/28 retirement is still in the future. All timeout/503 results remain registered; availability failures do not prove deprecation. See the [full audit](docs/chat-model-notes.md#catalog-audit-2026-10-17).
+The 2026-10-17 retirement audit removed **Mistral Nemotron** (notice: September 27/28) and **Kimi K3** (October 14/15), both confirmed by explicit HTTP 410 responses. **GLM-5.3 was removed on 2026-11-03** after the hosted API returned explicit HTTP 410 retirement evidence. GLM-5.3 Flash remains registered; its timeout is inconclusive. All timeout/503 results remain registered; availability failures do not prove deprecation. See the [full audit](docs/chat-model-notes.md#catalog-audit-2026-10-17).
 
 Hosted availability and response times vary. The dates below describe recorded tests, not a guarantee of current availability. See [chat model notes](docs/chat-model-notes.md) for detailed probe findings, endpoint retirements, and latency observations.
 
@@ -303,9 +317,10 @@ A `probe-passed` transport result means the request shape produced the expected 
 | Model | Reasoning control | Request | Response | Streaming | Tools |
 |-------|-------------------|---------|----------|-----------|-------|
 | Kimi K3.1 Pro | low / medium / high / max | top-level `reasoning_effort` | `reasoning_content` replay supported by schema | documented | documented |
+| Mistral Large 4 | low / medium / high; always-on, no off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-10-30 | round trip probe-passed 2026-10-30 |
 | MiniMax M3.1 Flash | low / medium / high / xhigh / max; no advertised off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content` (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Nemotron 3.5 Bolt E4B | off / on (Pi high) | native `enable_thinking` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
-| Step 5 Preview | always-on; one on level, no effort controls | server defaults (probe-passed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |
+| Step 5 Preview | low / medium / high; always-on | top-level `reasoning_effort` (admission probed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |
 | Nemotron 3.5 Super VL | off / low / high | `enable_thinking` / `low_effort` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-17 | documented |
 | DeepSeek V4.1 Flash | off / high / max | `chat_template_kwargs` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | documented |
 | GLM-5.3 | low / high / max (exactly three levels); always-on | `reasoning_effort` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | probe-passed |
@@ -314,7 +329,7 @@ A `probe-passed` transport result means the request shape produced the expected 
 | Muse Glimmer 30B | none / minimal / low / medium / high / max | `reasoning_effort` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | documented |
 | Nemotron 3.5 Lightning 30B | enable_thinking on/off | `enable_thinking` + `reasoning_budget` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | probe-passed |
 
-Probe dates: GLM-5.3 and GLM-5.3 Flash were probed on 2026-09-16 (effort-ladder depth, tools, streaming, vision for Flash) and re-probed on 2026-09-17 for latency; Step 5 Preview and Super VL were probed on 2026-10-17; the older remaining rows were verified in August 2026 releases. Kimi K3's historical findings remain in the source records, but it is no longer registered. DeepSeek V4.1 Flash was probed on 2026-09-25; baseline, `thinking: false`, `high`, `max`, and both top-level effort shapes; its ~198 s wait for a first byte is the latency to expect at the moment.
+Probe dates: GLM-5.3 Flash were probed on 2026-09-16 (effort-ladder depth, tools, streaming, vision for Flash) and re-probed on 2026-09-17 for latency; Step 5 Preview and Super VL were probed on 2026-10-17; Mistral Large 4 was probed on 2026-10-30 (effort ladder, streaming, image acceptance, output admission); the older remaining rows were verified in August 2026 releases. Kimi K3's historical findings remain in the source records, but it is no longer registered. DeepSeek V4.1 Flash was probed on 2026-09-25; baseline, `thinking: false`, `high`, `max`, and both top-level effort shapes; its ~198 s wait for a first byte is the latency to expect at the moment.
 
 The remaining models work through their family rules, but don't call them live-verified unless they appear in this matrix or have a matching compatibility report.
 
@@ -403,7 +418,7 @@ The provider registers chat and image models together through `PROVIDER_MODEL_CO
 The probe never runs on startup and does not write credentials, prompts, or full responses. Run it when you have an NVIDIA credential:
 
 ```bash
-npm run probe -- --model=z-ai/glm-5.3 --output=glm-5.3-probe.json
+npm run probe -- --model=z-ai/glm-5.3-flash --output=glm-5.3-probe.json
 ```
 
 Use `--cases` and `--timeout-ms` to skip models that are slow to respond.

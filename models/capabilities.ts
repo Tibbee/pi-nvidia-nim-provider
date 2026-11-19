@@ -301,17 +301,19 @@ export const GLM_53_REASONING_CAPABILITY: ReasoningCapability = {
 
 /** NVIDIA hosted Step 5 schema + streamed response observed 2026-10-17.
  * https://docs.api.nvidia.com/nim/reference/stepfun-ai-step-5-preview-infer
- * The checkpoint always reasons; no effort ladder or disable control is advertised.
+ * Updated 2026-11-03: StepFun documents low/medium/high and hosted settings
+ * are admitted. No verified disable mode; false can expose inline think tags.
+ * https://platform.stepfun.ai/docs/en/guides/models/step-5-preview
  */
 export const STEP_5_PREVIEW_REASONING_CAPABILITY: ReasoningCapability = {
   modelId: "stepfun-ai/step-5-preview",
   semantics: {
-    defaultEnabled: true, canDisable: false, supportsEffort: false,
-    acceptedEfforts: [], effectiveEffortMapping: {},
+    defaultEnabled: true, canDisable: false, supportsEffort: true,
+    acceptedEfforts: ["low", "medium", "high"], effectiveEffortMapping: { low: "low", medium: "medium", high: "high" },
     supportsInterleavedThinking: "unknown", supportsPreservedThinking: true,
     responseField: "reasoning_content",
   },
-  nimTransport: { requestEncoding: "server-default", responseEncoding: "reasoning_content" },
+  nimTransport: { requestEncoding: "reasoning-effort", responseEncoding: "reasoning_content" },
   verification: {
     semantics: "documented", requestTransport: "probe-passed", responseTransport: "probe-passed",
     streaming: "probe-passed", tools: "documented", preservedThinking: "documented",
@@ -360,6 +362,36 @@ export const MINIMAX_M31_FLASH_REASONING_CAPABILITY: ReasoningCapability = {
   },
 };
 
+/** Hosted Mistral Large 4, probed 2026-10-30. Top-level reasoning_effort
+ *  low/medium/high all returned HTTP 200 with separate reasoning_content;
+ *  none and max returned HTTP 400, so thinking cannot be disabled and high
+ *  is the vendor default. A streaming request produced reasoning deltas and
+ *  a normal stop, and an in-memory PNG data URL was accepted. The 262,144
+ *  max_tokens ceiling and the 131,072 operating allowance were admitted, and
+ *  an assistant reasoning_content replay was accepted; the build card reports
+ *  a 262,144-token context while NVIDIA's reference and the vendor card
+ *  describe 1M, so the extension registers the hosted configuration. A forced
+ *  record_number call returned OpenAI-format tool_calls, and its tool-result
+ *  continuation returned HTTP 200. Structured outputs remain documented only.
+ * https://build.nvidia.com/mistralai/mistral-large-4-1t-a52b
+ * https://docs.api.nvidia.com/nim/reference/mistralai-mistral-large-4-1t-a52b-infer
+ */
+export const MISTRAL_LARGE_4_REASONING_CAPABILITY: ReasoningCapability = {
+  modelId: "mistralai/mistral-large-4-1t-a52b",
+  semantics: {
+    defaultEnabled: true, canDisable: false, supportsEffort: true,
+    acceptedEfforts: ["low", "medium", "high"],
+    effectiveEffortMapping: { low: "low", medium: "medium", high: "high" },
+    supportsInterleavedThinking: "unknown", supportsPreservedThinking: "unknown",
+    responseField: "reasoning_content",
+  },
+  nimTransport: { requestEncoding: "reasoning-effort", responseEncoding: "reasoning_content" },
+  verification: {
+    semantics: "documented", requestTransport: "probe-passed", responseTransport: "probe-passed",
+    streaming: "probe-passed", tools: "probe-passed", preservedThinking: "unknown",
+  },
+};
+
 /** Hosted Bolt public ID answered without a staging-prefix rewrite on
  * 2026-10-25. enable_thinking=false returned no reasoning; true returned
  * separate reasoning_content. It must not inherit generic Nemotron budgets.
@@ -381,6 +413,7 @@ export const NEMOTRON_35_BOLT_REASONING_CAPABILITY: ReasoningCapability = {
 };
 
 const CAPABILITIES = new Map<string, ReasoningCapability>([
+  [MISTRAL_LARGE_4_REASONING_CAPABILITY.modelId, MISTRAL_LARGE_4_REASONING_CAPABILITY],
   [MINIMAX_M31_FLASH_REASONING_CAPABILITY.modelId, MINIMAX_M31_FLASH_REASONING_CAPABILITY],
   [NEMOTRON_35_BOLT_REASONING_CAPABILITY.modelId, NEMOTRON_35_BOLT_REASONING_CAPABILITY],
   [STEP_5_PREVIEW_REASONING_CAPABILITY.modelId, STEP_5_PREVIEW_REASONING_CAPABILITY],

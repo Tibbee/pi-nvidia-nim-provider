@@ -10,17 +10,18 @@ for (const id of ["mistralai/mistral-nemotron", "moonshotai/kimi-k3"]) {
   assert.equal(STATIC_MODEL_MAP.has(id), false);
   assert.equal(getAllMetadata().some(m => m.id === id), false, "retired rows cannot re-enter the generated catalog");
 }
-// Scheduled retirement is future-dated on 2026-10-17, so keep GLM 5.3.
-assert.ok(STATIC_MODEL_MAP.has("z-ai/glm-5.3"));
+// The previously scheduled retirement is now confirmed by hosted HTTP 410.
+assert.equal(STATIC_MODEL_MAP.has("z-ai/glm-5.3"), false);
+assert.equal(getAllMetadata().some(m => m.id === "z-ai/glm-5.3"), false);
 const step = STATIC_MODEL_MAP.get("stepfun-ai/step-5-preview")!;
 assert.ok(step);
 assert.deepEqual(step.input, ["text", "image"]);
 assert.equal(step.contextWindow, 1048576);
 assert.equal(step.maxTokens, 131072);
 assert.equal(step.reasoning, true);
-assert.equal(step.compat?.supportsReasoningEffort, false);
+assert.equal(step.compat?.supportsReasoningEffort, true);
 assert.equal(step.compat?.requiresReasoningContentOnAssistantMessages, true);
-assert.deepEqual(step.thinkingLevelMap, { off: null, minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
+assert.deepEqual(step.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(step.id)?.semantics.canDisable, false);
 assert.equal(classifyThinkingFormat(step.id), "none");
 
@@ -53,6 +54,22 @@ assert.equal(bolt.compat?.supportsReasoningEffort, false);
 assert.equal(bolt.compat?.supportsDeveloperRole, true);
 assert.deepEqual(bolt.thinkingLevelMap, { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(bolt.id)?.semantics.canDisable, true);
+
+const mistralLarge4 = STATIC_MODEL_MAP.get("mistralai/mistral-large-4-1t-a52b")!;
+assert.ok(mistralLarge4);
+assert.equal(mistralLarge4.contextWindow, 262144, "hosted card context wins over the reference's 1M");
+assert.equal(mistralLarge4.maxTokens, 131072);
+assert.deepEqual(mistralLarge4.input, ["text", "image"]);
+assert.equal(mistralLarge4.reasoning, true);
+assert.equal(mistralLarge4.reasoningBudget, undefined);
+assert.equal(findFamily(mistralLarge4.id)?.name, "mistral-large-4");
+assert.equal(mistralLarge4.compat?.supportsReasoningEffort, true);
+assert.equal(mistralLarge4.compat?.requiresReasoningContentOnAssistantMessages, true);
+assert.equal(mistralLarge4.compat?.requiresThinkingAsText, undefined);
+assert.deepEqual(mistralLarge4.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null });
+assert.deepEqual(getReasoningCapability(mistralLarge4.id)?.semantics.acceptedEfforts, ["low", "medium", "high"]);
+assert.equal(getReasoningCapability(mistralLarge4.id)?.semantics.canDisable, false);
+
 const kimiPro = STATIC_MODEL_MAP.get("moonshotai/kimi-k3.1-pro")!;
 assert.ok(kimiPro);
 assert.deepEqual(kimiPro.input, ["text", "image"]);

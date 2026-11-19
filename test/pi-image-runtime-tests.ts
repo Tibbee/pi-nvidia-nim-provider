@@ -64,7 +64,11 @@ try {
   validate({ prompt: "p", cfg_scale: 0, steps: 50 }); // model-specific validation happens later
   validate({ prompt: "p", aspect_ratio: "16:9", inputImage: "reference.jpg" });
   assert.equal(validate({ prompt: "p", aspect_ratio: 16 }).aspect_ratio, "16", "Pi coerces scalar strings; model validation still rejects unknown ratios");
-  assert.throws(() => validate({ prompt: "p", steps: 1.2 }));
+  // Pi 1.4 rejected fractional integers; Pi 1.5's pi-schema rounds them.
+  // In either host, a fractional value must not survive tool validation.
+  let fractionalSteps: unknown;
+  try { fractionalSteps = validate({ prompt: "p", steps: 1.2 }).steps; } catch { /* older host rejects */ }
+  if (fractionalSteps !== undefined) assert.equal(fractionalSteps, 1);
   assert.throws(() => validate({ prompt: "p", unknown: true }));
   const ctx = { cwd: dir, modelRegistry: registry };
   await assert.rejects(runNimImageTool(validate({ prompt: "p", aspect_ratio: 16 }), ctx), /Unsupported aspect_ratio/);

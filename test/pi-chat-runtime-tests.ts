@@ -35,7 +35,7 @@ try {
     assert.equal(first.stopReason, "stop", first.errorMessage);
     assert.equal(first.content.find((b: any) => b.type === "thinking")?.thinking, "Earlier thought.");
     assert.equal(first.content.find((b: any) => b.type === "text")?.text, "4");
-    assert.equal("reasoning_effort" in calls.at(-1), false);
+    assert.equal(calls.at(-1).reasoning_effort, id.startsWith("stepfun") ? "high" : undefined);
     assert.equal("reasoning_budget" in calls.at(-1), false);
     assert.deepEqual(calls.at(-1).chat_template_kwargs, expectedKwargs);
     const second = await ai.completeSimple(model, { messages: [first,
@@ -49,10 +49,14 @@ try {
   assert.equal(calls.length, 8);
 
   // New model contracts go through the installed serializer and our hook:
-  // preserve MiniMax's xhigh verbatim and Bolt's native boolean toggle.
+  // preserve MiniMax's xhigh, Mistral's low/medium/high, and Bolt's toggle.
   for (const [id, level, expectedEffort, expectedKwargs] of [
     ...["low", "medium", "high", "xhigh", "max"].map(level =>
       ["minimaxai/minimax-m3.1-flash", level, level, undefined]),
+    ...["low", "medium", "high"].map(level =>
+      ["mistralai/mistral-large-4-1t-a52b", level, level, undefined]),
+    ...["low", "medium", "high"].map(level =>
+      ["stepfun-ai/step-5-preview", level, level, undefined]),
     ...["low", "medium", "high", "max"].map(level =>
       ["moonshotai/kimi-k3.1-pro", level, level, undefined]),
     ["nvidia/nemotron-3.5-bolt-e4b", undefined, undefined, { enable_thinking: false, preserve_thinking: true }],
@@ -78,7 +82,7 @@ try {
     assert.equal(sent.messages[0].role, model.compat?.supportsDeveloperRole === false ? "system" : "developer");
     assert.equal(first.content.find((b: any) => b.type === "thinking")?.thinking, "Earlier thought.");
 
-    const useImage = id.startsWith("minimax") || id === "moonshotai/kimi-k3.1-pro";
+    const useImage = id.startsWith("minimax") || id.startsWith("mistral") || id === "moonshotai/kimi-k3.1-pro";
     const content = useImage
       ? [{ type: "text", text: "Describe" }, { type: "image", data: "AA==", mimeType: "image/png" }]
       : "Continue.";
@@ -96,11 +100,12 @@ try {
     ["meta/llama-3.2-11b-vision-instruct", 8192],
     ["minimaxai/minimax-m3.1-flash", 65536],
     ["nvidia/nemotron-3.5-bolt-e4b", 32768],
+    ["mistralai/mistral-large-4-1t-a52b", 131072],
     ["moonshotai/kimi-k3.1-pro", 65536],
   ] as const) {
     const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
     const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };
-    const options = { apiKey: "dummy-test-key", reasoning: id.startsWith("stepfun") ? "high" as const : undefined,
+    const options = { apiKey: "dummy-test-key", reasoning: id.startsWith("stepfun") || id.startsWith("mistral") ? "high" as const : undefined,
       onPayload: (payload: any) => handleBeforeProviderRequest({ payload }, { model: model as never }) ?? payload };
     const generated = await ai.completeSimple(model, context, options);
     assert.equal(generated.stopReason, "stop", generated.errorMessage);

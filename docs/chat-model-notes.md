@@ -4,18 +4,46 @@ These notes were moved from the README to keep setup instructions easier to find
 
 [Back to the README](../README.md#chat-models-and-thinking-support)
 
+## NVIDIA API reference moved to the build pages (2026-11-22)
+
+NVIDIA moved the per-model API reference onto the build pages. The spec now
+lives at `build.nvidia.com/<slug>/apireference`, with a markdown twin
+(`apireference.md`) that carries an `updated` timestamp; the pages for the
+current catalog were regenerated on 2026-11-18. The ReadMe reference at
+`docs.api.nvidia.com/nim/reference/...` still answers for older models, but it
+no longer covers every listed one: the derived
+`minimaxai-minimax-m3.1-flash` slug returns HTTP 404 there while the build page
+carries its spec, and `deepseek-ai/deepseek-v4.1-flash` only resolves under an
+`nvidia-` prefixed slug the scraper never derives. The scraper therefore keeps
+the ReadMe page as its first spec fallback and adds the build-page reference
+behind it, so a model the ReadMe site misses can still contribute limits.
+
+The renewed pages are thinner than the ones they replaced. For Kimi K3.1 Pro,
+both the apireference and modelcard payloads now advertise
+`reasoning_effort: {enum: [low, high, max], default: low}`, dropping the
+`medium` that the ReadMe page still lists as `low`/`medium`/`high`/`max`. A
+probe decides it: a streaming request with `reasoning_effort: "medium"` and
+`max_tokens: 16` received HTTP 200 after 254 seconds and streamed separate
+`reasoning_content`, so `medium` is accepted and the four-level ladder stands.
+A `low` control with the same cap took 228 seconds, so the wait reflects
+endpoint capacity rather than the level. The pages are not reliable ladder
+sources on their own — Mistral Large 4's renewed page advertises `none`/`high`
+while the hosted endpoint accepts `low`/`medium`/`high`, and Muse Glimmer's page
+carries Inkling's description of the effort levels. Treat a page enum as a
+candidate list and the wire as the authority.
+
 ## Kimi K3.1 Pro (2026-11-19)
 
 Version 1.21.0 registers `moonshotai/kimi-k3.1-pro`. NVIDIA's
 [model card](https://build.nvidia.com/moonshotai/kimi-k3_1-pro/modelcard)
 documents a 1,048,576-token context, and its
-[hosted API reference](https://docs.api.nvidia.com/nim/reference/moonshotai-kimi-k3_1-pro-infer)
+[API reference](https://build.nvidia.com/moonshotai/kimi-k3_1-pro/apireference)
 specifies a 65,536-token `max_tokens` ceiling. The
 [Build example](https://build.nvidia.com/moonshotai/kimi-k3_1-pro/build)
-uses 16,384 output tokens and low effort. Pi exposes exactly the four
-documented effort levels (`low`, `medium`, `high`, and `max`) and sends them
-at the top level. It serializes image input and preserves assistant
-`reasoning_content` when continuing a turn.
+uses 16,384 output tokens and low effort. Pi exposes the four effort levels
+(`low`, `medium`, `high`, and `max`) and sends them at the top level. It
+serializes image input and preserves assistant `reasoning_content` when
+continuing a turn.
 
 The authenticated `/v1/models` catalog returned this ID. A non-streaming
 completion timed out after 30 seconds, and a streaming request at the
@@ -24,8 +52,8 @@ using the Build example's 16,384-token cap and low effort received HTTP 200
 after about 89 seconds, then returned text, separate reasoning, and
 `[DONE]`. The two streaming probes used different wait limits, so they do
 not establish a relationship between the cap and latency. Full context,
-full output length, other effort levels, and hosted image and tool calls
-were not verified.
+full output length, hosted image and tool calls, and the `high` and `max`
+levels were not verified.
 
 All 14 suites passed with installed Pi 1.5.2. The Pi tests use a stubbed
 endpoint to verify serialization and replay. The live 1.21.0 deployment

@@ -9,7 +9,16 @@ const NVIDIA_API_KEY = process.env.NVIDIA_NIM_API_KEY ?? process.env.NVIDIA_API_
 
 const NIM_BASE_URL = "https://integrate.api.nvidia.com/v1";
 const BUILD_BASE_URL = "https://build.nvidia.com";
+// ReadMe-hosted reference. Still the only spec source for older cards, but it
+// no longer covers every listed model: the derived
+// minimaxai-minimax-m3.1-flash slug answers 404 here while the build page has
+// its spec, and deepseek-v4.1-flash only resolves under the nvidia- org slug
+// (nvidia-deepseek-v4_1-flash), which the ID-derived slug never produces.
 const DOCS_REFERENCE_BASE_URL = "https://docs.api.nvidia.com/nim/reference";
+// NVIDIA moved the per-model API reference onto the build pages in November
+// 2026 (`/<slash-slug>/apireference`, markdown twin at `.md`, `updated`
+// frontmatter). It carries an OpenAPI spec in the same RSC payload the
+// modelcard uses, and it covers models the ReadMe site never added.
 const OUTPUT_FILE = path.join(__dirname, "../models/metadata.json");
 
 const DEFAULT_BATCH_SIZE = 3;
@@ -881,6 +890,8 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
   // New model pages can appear in NVIDIA's ReadMe-powered API reference before
   // build.nvidia.com exposes a /modelcard payload. Its endpoint page embeds the
   // complete OpenAPI schema, so use it as a generated-metadata fallback.
+  // Kept first: where both hosts publish a spec they agree on limits, and the
+  // ReadMe enum is the one existing ladders were recorded from.
   if (!meta.contextWindow || meta.maxOutputTokens == null) {
     const docsSlug = (resolved?.slug ?? modelId).replace(/\//g, "-");
     try {
@@ -898,6 +909,36 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
       }
     } catch {
       // API reference fetch is best-effort; family fallbacks remain available.
+    }
+
+    // The renewed build-page reference is the fallback for models the ReadMe
+    // site dropped (November 2026). Several of its pages still ship no spec
+    // (deepseek-v4.1-flash, nemotron-3-super, gpt-oss-20b) or a template blurb
+    // from another model, so it only runs once the ReadMe attempt came up short.
+    if (!meta.contextWindow || meta.maxOutputTokens == null) {
+      try {
+        const apiRefUrl = `${BUILD_BASE_URL}/${resolved?.slug ?? modelId}/apireference`;
+        const apiRefResponse = await fetchWithRetry(apiRefUrl, { signal: AbortSignal.timeout(20000) });
+        if (apiRefResponse.ok) {
+          const apiRefHtml = await apiRefResponse.text();
+          const apiRefSpec = extractOpenApiSpec(apiRefHtml);
+          if (apiRefSpec) {
+            parseMetadataFromSpec(meta, apiRefSpec);
+            if (verbose) console.log(`  ✓ extracted build API reference spec for ${modelId}`);
+          } else if (verbose) {
+            console.log(`  ⚠ no OpenAPI spec found in build API reference for ${modelId}`);
+          }
+          if (!meta.contextWindow) {
+            const apiRefContext = extractContextFromPageText(apiRefHtml);
+            if (apiRefContext != null) {
+              meta.contextWindow = apiRefContext;
+              if (verbose) console.log(`  ✓ context from build API reference: ${apiRefContext}`);
+            }
+          }
+        }
+      } catch {
+        // Build-page reference fetch is best-effort.
+      }
     }
 
     if (!meta.contextWindow) {
@@ -990,8 +1031,14 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
     meta.inputModalities = ["text", "image"];
   }
 
-  // NVIDIA's hosted reference documents the 65,536 max_tokens ceiling and
-  // these four top-level effort values. Pi supports text and image input.
+  // NVIDIA documents a 65,536-token max_tokens ceiling, and the ladder is
+  // low/medium/high/max. The renewed build pages (apireference and modelcard,
+  // both regenerated 2026-11-18) advertise only low/high/max, but the hosted
+  // endpoint accepts medium: a streaming request with reasoning_effort=medium
+  // returned HTTP 200 with separate reasoning_content on 2026-11-22 (254 s).
+  // Page enums under-report here the way Mistral Large 4's page advertises
+  // none/high, so keep a live probe as the authority. Pi supports text and
+  // image input.
   if (modelId === "moonshotai/kimi-k3.1-pro") {
     const limits = FALLBACK_LIMITS_MAP[modelId];
     meta.contextWindow = limits.contextWindow;

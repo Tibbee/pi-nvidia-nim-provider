@@ -120,6 +120,11 @@ export const MODEL_FAMILIES: ModelFamily[] = [
   },
 
   // K3.1 Pro uses top-level reasoning_effort and supports reasoning replay.
+  // No thinkingFormat: pi's plain openai-completions path already emits
+  // `reasoning_effort` verbatim, and the level map in models/metadata.json
+  // hides off/minimal/xhigh. The renewed build pages (2026-11-18) list only
+  // low/high/max, but medium is accepted on the wire (HTTP 200, separate
+  // reasoning_content, 2026-11-22), so the four-level ladder stands.
   {
     name: "kimi-k3.1-pro",
     pattern: /^moonshotai\/kimi-k3\.1-pro$/,

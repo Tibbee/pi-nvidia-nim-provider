@@ -1,10 +1,10 @@
 // Optional installed-Pi integration test. No network or real credential reads.
 // PI_NODE_MODULES can point to the host's node_modules when peers are not installed locally.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import registerExtension from "../index";
 import { NIM_IMAGE_TOOL, runNimImageTool } from "../handlers/image-tool";
 import { DEFAULT_NIM_IMAGE_MODEL_ID } from "../models/image-models";
@@ -33,7 +33,7 @@ try {
     assert.deepEqual(decode(fixture), { width: 1, height: 1 }, "fixtures fully pixel-decode");
   }
   const ai = await host("@earendil-works/pi-ai");
-  const { ModelRuntime, ModelRegistry } = await host("@earendil-works/pi-coding-agent");
+  const { DefaultResourceLoader, SettingsManager, ModelRuntime, ModelRegistry } = await host("@earendil-works/pi-coding-agent");
   const modelsPath = join(dir, "models.json");
   writeFileSync(modelsPath, JSON.stringify({ providers: { "nvidia-nim": {
     headers: { "X-Provider": "configured" },
@@ -97,7 +97,9 @@ try {
       headers: { "X-Api-Key": "header-only-dummy", authorization: null }, baseUrl: "https://proxy.example.test/images",
     } }),
   } } });
-  const tool = await runNimImageTool(validate({ prompt: "p", seed: 42, aspect_ratio: "16:9" }), ctx);
+  const tool = await runNimImageTool(validate({
+    prompt: "p", seed: 42, aspect_ratio: "16:9", saveDir: "NIM images #50% (árvíz)",
+  }), ctx);
   assert.equal(tool.isError, false, (tool.structuredContent as any).errorMessage);
   const structured = tool.structuredContent as any;
   assert.equal(structured.images[0].seed, 42);
@@ -112,6 +114,44 @@ try {
   assert.equal(call.payload.height, 768);
   assert.equal("aspect_ratio" in call.payload, false);
   assert.equal(structured.operation, "generate");
+
+  // Load the entry renderer through Pi so its TUI dependency resolves exactly as it does in a session.
+  const loader = new DefaultResourceLoader({
+    cwd: dir, agentDir: dir, settingsManager: SettingsManager.inMemory(), noExtensions: true,
+    additionalExtensionPaths: [fileURLToPath(new URL("../index.ts", import.meta.url))],
+  });
+  await loader.reload();
+  const loaded = loader.getExtensions();
+  assert.deepEqual(loaded.errors, []);
+  const extension = loaded.extensions[0];
+  const entryType = "nvidia-nim-saved-images";
+  const renderer = extension.entryRenderers.get(entryType)!;
+  const resultHandler = extension.handlers.get("tool_result")![0];
+  const entries: Array<{ customType: string; data: unknown }> = [];
+  loaded.runtime.appendEntry = (customType: string, data: unknown) => entries.push({ customType, data });
+  const [savedPath] = structured.savedPaths;
+  assert.ok(existsSync(savedPath));
+  assert.ok(tool.content.some((block) => block.type === "text" && block.text.includes(`Saved to ${savedPath}.`)));
+  const event = { ...tool, toolName: NIM_IMAGE_TOOL.name, parentToolCallId: "codemode-1" };
+  for (const mode of ["print", "json", "rpc"]) {
+    await resultHandler(event, { mode, hasUI: false });
+  }
+  await resultHandler({ ...event, details: { savedPaths: [] } }, { mode: "tui", hasUI: true });
+  assert.deepEqual(entries, []);
+  await resultHandler(event, { mode: "tui", hasUI: true });
+  await resultHandler({ ...event, parentToolCallId: undefined }, { mode: "tui", hasUI: true });
+  assert.deepEqual(entries, [{ customType: entryType, data: [savedPath] }, { customType: entryType, data: [savedPath] }]);
+  const tui = await host("@earendil-works/pi-tui");
+  tui.setCapabilityOverrides({ hyperlinks: true });
+  const render = () => renderer(entries[0], {}, { fg: (_style: string, label: string) => label }).render(240)[0];
+  const expectedUrl = pathToFileURL(savedPath).href;
+  assert.equal(tui.getOsc8LinkAtColumn(render(), "Saved image: ".length), expectedUrl);
+  assert.equal(fileURLToPath(expectedUrl), savedPath);
+  assert.match(expectedUrl, /NIM%20images%20%2350%25/);
+  tui.setCapabilityOverrides({ hyperlinks: false });
+  assert.equal(render().trimEnd(), `Saved image: ${savedPath}`);
+  tui.setCapabilityOverrides({});
+
   await assert.rejects(runNimImageTool(validate({ prompt: "p", inputImage: "private-missing-file.jpg" }), ctx), /editing.*not supported/);
   await assert.rejects(runNimImageTool(validate({ prompt: "p", aspect_ratio: "16:9", height: 1024 }), ctx), /conflicts/);
   const deniedNative = await registry.generateImages(painter, { input: [

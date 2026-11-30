@@ -57,7 +57,7 @@ for the evidence and request behavior.
 
 ## Install
 
-Requires Pi 1.0.0 or later, including `@earendil-works/pi-ai` and `@earendil-works/pi-coding-agent` 1.0.0+. Pi 0.x does not support this extension's image registration and authentication.
+Requires Pi 1.0.0 or later, including its `@earendil-works/pi-ai`, `@earendil-works/pi-coding-agent`, and `@earendil-works/pi-tui` packages. Pi 0.x does not support this extension's image registration and authentication.
 
 ```bash
 pi install npm:pi-extension-nvidia-nim
@@ -284,7 +284,7 @@ Parameters: `prompt` (required), `model`, `width`, `height`, `aspect_ratio`, `la
 - Nothing is written to disk unless `saveDir` is given. Relative directories resolve against pi’s session workspace (`ctx.cwd`); saved paths are absolute.
 - Files keep the **original encoded bytes** (no re-encoding); the extension corrects a mismatched filename extension to the detected format (`.jpg` / `.png` / `.webp`, with matching `.jpeg` preserved). Multi-image suffixes precede the extension: `shot-1.jpg`, `shot-2.jpg`.
 - Existing files are **never overwritten**: an existing target is refused and reported, and the generated images are still returned. Directory-creation and write failures likewise return `saveError` without discarding images.
-- Every saved path is reported in the result (`savedPaths`, `structuredContent.images[].savedPath`).
+- Every saved path is reported in the result (`savedPaths`, `structuredContent.images[].savedPath`). Pi's terminal UI also displays a clickable link for each saved file when hyperlinks are supported, including files saved through codemode. Non-interactive output uses plain paths.
 
 ### Output, errors, and cost
 

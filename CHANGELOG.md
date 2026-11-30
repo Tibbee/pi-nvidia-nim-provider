@@ -2,6 +2,12 @@
 
 All notable changes to `pi-extension-nvidia-nim` are documented here.
 
+## [1.22.0] - 2026-11-30
+
+### Added
+
+- Show clickable saved image paths in Pi's terminal UI for direct and codemode calls to `nim-generate-image`. Non-interactive output and structured results retain plain paths.
+
 ## [1.21.0] - 2026-11-19
 
 This npm release includes the changes recorded in 1.19.0 through 1.20.1,

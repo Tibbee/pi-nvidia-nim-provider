@@ -174,6 +174,12 @@ export default async function (pi: ExtensionAPI) {
   });
 
   pi.registerTool(NIM_IMAGE_TOOL);
+  // Load Pi's TUI components through the extension host. Provider-only tests
+  // register against a smaller API without a display surface.
+  if (pi.registerEntryRenderer) {
+    const { registerSavedImageLinks } = await import("./handlers/image-links");
+    registerSavedImageLinks(pi);
+  }
 
   pi.on("before_provider_request", (event, ctx) =>
     handleBeforeProviderRequest(event as { payload: unknown }, ctx),

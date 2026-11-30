@@ -4,6 +4,8 @@ import {
   comparisonToMarkdown,
   type ComparableModel,
 } from "../tools/compare_pi_nvidia";
+import { DEFAULT_NIM_IMAGE_MODEL_ID, NIM_IMAGE_MODELS } from "../models/image-models";
+import { STATIC_MODELS } from "../models/registry";
 
 const officialModels: ComparableModel[] = [
   {
@@ -124,5 +126,38 @@ assert.equal(Object.keys(keyOrderReport.sharedModels[0]!.parameterDifferences).l
 
 assert.match(comparisonToMarkdown(report), /vendor\/shared-model/);
 assert.match(comparisonToMarkdown(report), /Official-only models/);
+
+const capabilityReport = compareOfficialWithExtension(officialModels, [...STATIC_MODELS, ...NIM_IMAGE_MODELS]);
+const rows = capabilityReport.capabilities.rows;
+const rowFor = (id: string) => rows.find((row) => row.id === id)!;
+assert.equal(capabilityReport.counts.extension, STATIC_MODELS.length, "existing counts remain chat-only");
+assert.equal(rows.length, officialModels.length + STATIC_MODELS.length + NIM_IMAGE_MODELS.length);
+assert.deepEqual(rowFor("vendor/shared-model").thinkingLevels, ["off", "minimal", "low", "medium", "high"]);
+assert.deepEqual(rowFor("vendor/official-only").thinkingLevels, ["off"]);
+const glm = rowFor("z-ai/glm-5.3-flash");
+assert.deepEqual(glm.thinkingLevels, ["low", "high", "max"]);
+assert.deepEqual(glm.imageCapabilities, ["vision"]);
+assert.equal(glm.toolCalling, "probe-verified");
+assert.deepEqual(rowFor("minimaxai/minimax-m3.1-flash").thinkingLevels, ["low", "medium", "high", "xhigh", "max"]);
+assert.equal(rowFor("moonshotai/kimi-k3.1-pro").toolCalling, "documented");
+assert.equal(rowFor("poolside/laguna-xs-2.1").toolCalling, "unknown");
+const flux3 = rowFor(DEFAULT_NIM_IMAGE_MODEL_ID);
+assert.deepEqual(flux3.thinkingLevels, []);
+assert.deepEqual(flux3.imageCapabilities, ["generation", "layout"]);
+assert.ok(flux3.generationVerifiedAt);
+assert.equal(flux3.toolCalling, null);
+assert.deepEqual(rowFor("black-forest-labs/flux.2-klein-4b").imageCapabilities, ["generation"]);
+
+const filtered = compareOfficialWithExtension([STATIC_MODELS.find(({ id }) => id === glm.id)!], STATIC_MODELS, {
+  capabilityFilters: { catalog: "extension", model: "GLM", thinking: "max", image: "vision", tools: "probe-verified" },
+});
+assert.deepEqual(filtered.capabilities.rows, [glm]);
+assert.equal(filtered.counts.shared, 1);
+const tableOnly = comparisonToMarkdown(filtered, true);
+assert.match(tableOnly, /z-ai\/glm-5\.3-flash.*low, high, max.*vision.*probe-verified/);
+assert.doesNotMatch(tableOnly, /## Counts|## Parameter differences/);
+const unmatched = compareOfficialWithExtension([], NIM_IMAGE_MODELS, { capabilityFilters: { image: "editing" } });
+assert.deepEqual(unmatched.capabilities.rows, []);
+assert.match(comparisonToMarkdown(unmatched, true), /No models match these filters/);
 
 console.log("pi provider comparison checks passed");

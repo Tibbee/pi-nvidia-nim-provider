@@ -1,21 +1,33 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseArgs } from "node:util";
+import { getToolCallingVerification } from "../models/capabilities";
+import { getNimImageCapability, NIM_IMAGE_MODELS } from "../models/image-models";
 import { STATIC_MODELS } from "../models/registry";
 
 const DEFAULT_OFFICIAL_PROVIDER = "@earendil-works/pi-ai/providers/nvidia";
 
 type InputModality = "text" | "image";
-type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+const CATALOGS = ["official", "extension"] as const;
+const IMAGE_CAPABILITIES = ["vision", "generation", "editing", "layout"] as const;
+const TOOL_CALLING_EVIDENCE = ["documented", "probe-verified", "unknown"] as const;
+type ThinkingLevel = (typeof THINKING_LEVELS)[number];
+type Catalog = (typeof CATALOGS)[number];
+type ImageCapability = (typeof IMAGE_CAPABILITIES)[number];
+type ToolCallingEvidence = (typeof TOOL_CALLING_EVIDENCE)[number];
 
 export interface ComparableModel {
   id: string;
+  type?: "chat" | "image";
   api?: string;
   provider?: string;
   baseUrl?: string;
   headers?: Record<string, string>;
   reasoning?: boolean;
   input?: InputModality[];
+  output?: InputModality[];
   cost?: {
     input?: number;
     output?: number;
@@ -67,6 +79,27 @@ interface SharedModelComparison {
   compatDifferences: CompatDifference;
 }
 
+interface CapabilityFilters {
+  catalog?: Catalog;
+  model?: string;
+  thinking?: ThinkingLevel;
+  image?: ImageCapability;
+  tools?: ToolCallingEvidence;
+}
+
+interface ModelCapabilities {
+  id: string;
+  provider: string;
+  catalog: Catalog;
+  type: "chat" | "image";
+  thinkingLevels: ThinkingLevel[];
+  thinkingLevelMap?: ComparableModel["thinkingLevelMap"];
+  imageCapabilities: ImageCapability[];
+  generationVerifiedAt?: string;
+  /** Hosted NIM evidence for this model ID, independent of Pi's serializer. */
+  toolCalling: ToolCallingEvidence | null;
+}
+
 export interface ProviderComparisonReport {
   officialProviderId: string;
   extensionProviderId: string;
@@ -83,23 +116,15 @@ export interface ProviderComparisonReport {
   officialOnlyModels: string[];
   extensionOnlyModels: string[];
   sharedModels: SharedModelComparison[];
+  capabilities: { filters: CapabilityFilters; rows: ModelCapabilities[] };
 }
 
 interface NvidiaProviderModule {
   nvidiaProvider?: () => {
     id: string;
     getModels: () => readonly ComparableModel[];
+    getAllModels?: () => readonly { id: string; type?: string }[];
   };
-}
-
-function getArgValue(prefixes: string[]): string | undefined {
-  const arg = process.argv.find((candidate) =>
-    prefixes.some((prefix) => candidate.startsWith(prefix)),
-  );
-  if (!arg) return undefined;
-
-  const separatorIndex = arg.indexOf("=");
-  return separatorIndex >= 0 ? arg.slice(separatorIndex + 1) : undefined;
 }
 
 function hasOwn(value: object, key: PropertyKey): boolean {
@@ -201,6 +226,47 @@ function hasDifferences(model: SharedModelComparison): boolean {
   );
 }
 
+function describeCapabilities(model: ComparableModel, provider: string, catalog: Catalog): ModelCapabilities {
+  if (model.type === "image") {
+    const capability = catalog === "extension" ? getNimImageCapability(model.id) : undefined;
+    const imageCapabilities: ImageCapability[] = [];
+    if (model.output?.includes("image")) {
+      imageCapabilities.push("generation");
+      if (model.input?.includes("image")) imageCapabilities.push("editing");
+    }
+    if (capability?.promptLayout) imageCapabilities.push("layout");
+    return {
+      id: model.id, provider, catalog, type: "image", thinkingLevels: [], imageCapabilities,
+      generationVerifiedAt: capability?.evidence.generationVerifiedAt,
+      toolCalling: null,
+    };
+  }
+
+  // Match Pi's supported levels. A partial map leaves off through high at
+  // their defaults, while xhigh and max require an explicit mapping.
+  const thinkingLevels: ThinkingLevel[] = model.reasoning ? THINKING_LEVELS.filter((level) => {
+    const mapped = model.thinkingLevelMap?.[level];
+    return level === "xhigh" || level === "max" ? typeof mapped === "string" : mapped !== null;
+  }) : ["off"];
+  const evidence = getToolCallingVerification(model.id);
+  return {
+    id: model.id, provider, catalog, type: "chat", thinkingLevels,
+    thinkingLevelMap: model.thinkingLevelMap,
+    imageCapabilities: model.input?.includes("image") ? ["vision"] : [],
+    toolCalling: evidence === "probe-passed" ? "probe-verified" : evidence === "documented" ? "documented" : "unknown",
+  };
+}
+
+function matchesCapabilityFilters(row: ModelCapabilities, filters: CapabilityFilters): boolean {
+  return (
+    (!filters.catalog || row.catalog === filters.catalog) &&
+    (!filters.model || row.id.toLowerCase().includes(filters.model.toLowerCase())) &&
+    (!filters.thinking || row.thinkingLevels.includes(filters.thinking)) &&
+    (!filters.image || row.imageCapabilities.includes(filters.image)) &&
+    (!filters.tools || row.toolCalling === filters.tools)
+  );
+}
+
 export function compareOfficialWithExtension(
   officialModels: readonly ComparableModel[],
   extensionModels: readonly ComparableModel[],
@@ -208,10 +274,13 @@ export function compareOfficialWithExtension(
     officialProviderId?: string;
     extensionProviderId?: string;
     officialProviderSource?: string;
+    capabilityFilters?: CapabilityFilters;
   } = {},
 ): ProviderComparisonReport {
-  const officialById = indexById(officialModels);
-  const extensionById = indexById(extensionModels);
+  const officialProviderId = options.officialProviderId ?? "nvidia";
+  const extensionProviderId = options.extensionProviderId ?? "nvidia-nim";
+  const officialById = indexById(officialModels.filter((model) => model.type !== "image"));
+  const extensionById = indexById(extensionModels.filter((model) => model.type !== "image"));
   const officialIds = Array.from(officialById.keys()).sort();
   const extensionIds = Array.from(extensionById.keys()).sort();
   const sharedModelIds = officialIds.filter((id) => extensionById.has(id));
@@ -233,15 +302,21 @@ export function compareOfficialWithExtension(
   });
 
   const differingShared = sharedModels.filter(hasDifferences).length;
+  const filters = options.capabilityFilters ?? {};
+  const rows = [
+    ...officialModels.map((model) => describeCapabilities(model, officialProviderId, "official")),
+    ...extensionModels.map((model) => describeCapabilities(model, extensionProviderId, "extension")),
+  ].filter((row) => matchesCapabilityFilters(row, filters))
+    .sort((a, b) => a.id.localeCompare(b.id) || a.provider.localeCompare(b.provider));
 
   return {
-    officialProviderId: options.officialProviderId ?? "nvidia",
-    extensionProviderId: options.extensionProviderId ?? "nvidia-nim",
+    officialProviderId,
+    extensionProviderId,
     officialProviderSource:
       options.officialProviderSource ?? DEFAULT_OFFICIAL_PROVIDER,
     counts: {
-      official: officialModels.length,
-      extension: extensionModels.length,
+      official: officialById.size,
+      extension: extensionById.size,
       shared: sharedModelIds.length,
       officialOnly: officialOnlyModels.length,
       extensionOnly: extensionOnlyModels.length,
@@ -251,6 +326,7 @@ export function compareOfficialWithExtension(
     officialOnlyModels,
     extensionOnlyModels,
     sharedModels,
+    capabilities: { filters, rows },
   };
 }
 
@@ -264,7 +340,38 @@ function listItems(items: readonly string[]): string[] {
   return items.length > 0 ? items.map((item) => `- \`${item}\``) : ["- None"];
 }
 
-export function comparisonToMarkdown(report: ProviderComparisonReport): string {
+function capabilityTable({ filters, rows }: ProviderComparisonReport["capabilities"]): string[] {
+  const lines = [
+    "Exact Pi-visible thinking levels. A value in parentheses is an explicit Pi mapping.",
+    "Vision is chat image input. Dates are recorded hosted generation probes.",
+    "Tool calling reflects recorded hosted NIM evidence for the model ID.",
+    "",
+  ];
+  const filterLabels = Object.entries(filters).filter(([, value]) => value !== undefined)
+    .map(([key, value]) => markdownCell(`${key}=${value}`));
+  if (filterLabels.length) lines.push(`Filters: ${filterLabels.join(", ")}`, "");
+  if (!rows.length) return [...lines, "No models match these filters."];
+
+  lines.push(
+    "| Model | Provider | Type | Pi thinking levels | Image capabilities | Tool calling |",
+    "|---|---|---|---|---|---|",
+  );
+  for (const row of rows) {
+    const levels = row.thinkingLevels.map((level) => {
+      const value = row.thinkingLevelMap?.[level];
+      return value && value !== level ? `${level} (${value})` : level;
+    });
+    const image = row.imageCapabilities.map((capability) => capability === "generation" && row.generationVerifiedAt
+      ? `generation (${row.generationVerifiedAt})`
+      : capability);
+    lines.push(`| ${markdownCell(row.id)} | ${markdownCell(row.provider)} | ${row.type} | ${levels.join(", ") || "—"} | ${image.join(", ") || "—"} | ${row.toolCalling ?? "n/a"} |`);
+  }
+  return lines;
+}
+
+export function comparisonToMarkdown(report: ProviderComparisonReport, capabilitiesOnly = false): string {
+  if (capabilitiesOnly) return ["# Pi NVIDIA model capabilities", "", ...capabilityTable(report.capabilities), ""].join("\n");
+
   const lines = [
     "# Pi NVIDIA provider comparison",
     "",
@@ -276,6 +383,10 @@ export function comparisonToMarkdown(report: ProviderComparisonReport): string {
     "| Official | Extension | Shared | Official-only | Extension-only | Shared with differences |",
     "|---:|---:|---:|---:|---:|---:|",
     `| ${report.counts.official} | ${report.counts.extension} | ${report.counts.shared} | ${report.counts.officialOnly} | ${report.counts.extensionOnly} | ${report.counts.differingShared} |`,
+    "",
+    "## Model capabilities",
+    "",
+    ...capabilityTable(report.capabilities),
     "",
     "## Official-only models",
     "",
@@ -379,6 +490,7 @@ function findOfficialProviderSource(): string {
 
   const moduleRelativePath = "@earendil-works/pi-ai/dist/providers/nvidia.js";
   const roots = [
+    process.env.PI_NODE_MODULES,
     process.env.PI_PACKAGE_DIR,
     process.env.PI_CODING_AGENT_DIR,
     process.env.PI_CODING_AGENT_DIR
@@ -420,9 +532,12 @@ async function loadOfficialProvider(
   }
 
   const provider = module.nvidiaProvider();
+  const imageModels = provider.getAllModels?.().filter(
+    (model): model is ComparableModel & { type: "image" } => model.type === "image",
+  ) ?? [];
   return {
     providerId: provider.id,
-    models: provider.getModels().map((model) => ({ ...model })),
+    models: [...provider.getModels(), ...imageModels],
   };
 }
 
@@ -431,27 +546,51 @@ function writeText(outputPath: string, content: string): void {
   fs.writeFileSync(outputPath, content, "utf8");
 }
 
-export async function runComparison(): Promise<ProviderComparisonReport> {
-  const providerSource =
-    getArgValue(["--provider=", "--pi-provider="]) ??
-    findOfficialProviderSource();
-  const jsonOutput = getArgValue(["--json-output=", "--output="]);
-  const markdownOutput = getArgValue(["--markdown-output=", "--markdown="]);
+function enumOption<T extends string>(name: string, value: string | undefined, choices: readonly T[]): T | undefined {
+  if (value === undefined) return undefined;
+  const choice = choices.find((candidate) => candidate === value);
+  if (!choice) throw new Error(`--${name} must be one of ${choices.join(", ")}.`);
+  return choice;
+}
+
+export async function runComparison(args = process.argv.slice(2)): Promise<ProviderComparisonReport> {
+  const { values } = parseArgs({ args, options: {
+    provider: { type: "string" }, "pi-provider": { type: "string" },
+    "json-output": { type: "string" }, output: { type: "string" },
+    "markdown-output": { type: "string" }, markdown: { type: "string" },
+    "capabilities-only": { type: "boolean" },
+    catalog: { type: "string" }, model: { type: "string" }, thinking: { type: "string" },
+    image: { type: "string" }, tools: { type: "string" },
+  } });
+  const providerSource = values.provider ?? values["pi-provider"] ?? findOfficialProviderSource();
+  const jsonOutput = values["json-output"] ?? values.output;
+  const markdownOutput = values["markdown-output"] ?? values.markdown;
+  const capabilitiesOnly = values["capabilities-only"] ?? false;
+  const capabilityFilters: CapabilityFilters = {
+    catalog: enumOption("catalog", values.catalog, CATALOGS),
+    model: values.model?.trim() || undefined,
+    thinking: enumOption("thinking", values.thinking, THINKING_LEVELS),
+    image: enumOption("image", values.image, IMAGE_CAPABILITIES),
+    tools: enumOption("tools", values.tools, TOOL_CALLING_EVIDENCE),
+  };
 
   const official = await loadOfficialProvider(providerSource);
-  const report = compareOfficialWithExtension(official.models, STATIC_MODELS, {
+  const report = compareOfficialWithExtension(official.models, [...STATIC_MODELS, ...NIM_IMAGE_MODELS], {
     officialProviderId: official.providerId,
     officialProviderSource: providerSource,
+    capabilityFilters,
   });
 
   if (jsonOutput) {
-    writeText(jsonOutput, `${JSON.stringify(report, null, 2)}\n`);
+    const { officialProviderId, extensionProviderId, officialProviderSource, capabilities } = report;
+    const output = capabilitiesOnly ? { officialProviderId, extensionProviderId, officialProviderSource, capabilities } : report;
+    writeText(jsonOutput, `${JSON.stringify(output, null, 2)}\n`);
   }
   if (markdownOutput) {
-    writeText(markdownOutput, comparisonToMarkdown(report));
+    writeText(markdownOutput, comparisonToMarkdown(report, capabilitiesOnly));
   }
   if (!jsonOutput && !markdownOutput) {
-    process.stdout.write(comparisonToMarkdown(report));
+    process.stdout.write(comparisonToMarkdown(report, capabilitiesOnly));
   }
 
   return report;
@@ -461,7 +600,23 @@ const isDirectExecution =
   process.argv[1] !== undefined &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
-if (isDirectExecution) {
+if (isDirectExecution && process.argv.includes("--help")) {
+  process.stdout.write([
+    "Usage: npm run compare:pi -- [options]",
+    "  --provider=<module or file URL>  Built-in NVIDIA provider module",
+    "  --json-output=<path>            Write JSON",
+    "  --markdown-output=<path>        Write Markdown (the default on stdout)",
+    "  --capabilities-only             Omit the chat comparison and diffs",
+    "",
+    "Filters apply to the capability table and can be combined:",
+    `  --catalog=${CATALOGS.join("|")}`,
+    "  --model=<substring>",
+    `  --thinking=${THINKING_LEVELS.join("|")}`,
+    `  --image=${IMAGE_CAPABILITIES.join("|")}`,
+    `  --tools=${TOOL_CALLING_EVIDENCE.join("|")}`,
+    "",
+  ].join("\n"));
+} else if (isDirectExecution) {
   runComparison().catch((error) => {
     console.error("Fatal error:", error);
     process.exitCode = 1;

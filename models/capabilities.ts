@@ -428,3 +428,15 @@ const CAPABILITIES = new Map<string, ReasoningCapability>([
 export function getReasoningCapability(modelId: string): ReasoningCapability | undefined {
   return CAPABILITIES.get(modelId);
 }
+
+// Tool-call evidence recorded in the README compatibility matrix for models
+// without a full reasoning record above. Keep this independent of ID heuristics.
+const ADDITIONAL_TOOL_CALLING = new Map<string, VerificationState>([
+  ["moonshotai/kimi-k3.1-pro", "documented"],
+  ["nvidia/nemotron-3.5-lightning-30b-a3b", "probe-passed"],
+  ["z-ai/glm-5.3-flash", "probe-passed"],
+]);
+
+export function getToolCallingVerification(modelId: string): VerificationState {
+  return getReasoningCapability(modelId)?.verification.tools ?? ADDITIONAL_TOOL_CALLING.get(modelId) ?? "unknown";
+}

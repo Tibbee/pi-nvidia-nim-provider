@@ -433,6 +433,18 @@ npm run compare:pi -- \
   --markdown-output=tools/output/pi-nvidia-compare.md
 ```
 
+The capability table covers both catalogs, including image generators. It shows the exact thinking levels Pi exposes, their explicit mappings, vision input, image generation, editing and layout where available, and hosted tool-calling evidence. `documented` and `probe-verified` reflect recorded evidence for a model ID. `unknown` means neither has been recorded. Image-only models show `n/a` for tool calling. The report reads local catalogs and evidence without making inference requests.
+
+Use `--capabilities-only` to show just the table, or leave it off to include the usual chat comparison and diffs. Filters can be combined and apply to the capability rows in Markdown and JSON.
+
+```bash
+npm run compare:pi -- --capabilities-only --catalog=extension --image=generation
+npm run compare:pi -- --capabilities-only --image=vision --thinking=max --tools=probe-verified
+npm run compare:pi -- --capabilities-only --model=nemotron --tools=documented
+```
+
+Run `npm run compare:pi -- --help` for all filter values. If Pi is installed separately, set `PI_NODE_MODULES` to its `node_modules` directory or pass `--provider=<absolute file URL>`. In PowerShell, use `npm.cmd` for the commands above to pass the filter flags through to the script.
+
 ### Audit retirements without treating outages as removal evidence
 
 ```bash

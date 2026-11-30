@@ -2,6 +2,12 @@
 
 All notable changes to `pi-extension-nvidia-nim` are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Add a filterable capability table to `compare:pi` with exact Pi thinking levels, image operations, and recorded tool-calling evidence for both NVIDIA catalogs.
+
 ## [1.22.0] - 2026-11-30
 
 ### Added

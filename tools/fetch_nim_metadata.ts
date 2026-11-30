@@ -225,6 +225,16 @@ const MAX_OUTPUT_TOKEN_OVERRIDES: Record<string, number> = {
 };
 
 const RETIRED_MODEL_IDS = new Set<string>([
+  // Confirmed twice by explicit hosted HTTP 410 end-of-life notices on 2026-11-30.
+  // Effective dates and the complete sweep are recorded in docs/chat-model-notes.md.
+  "deepseek-ai/deepseek-v4.1-flash",
+  "google/diffusiongemma-26b-a4b-it",
+  "google/gemma-4-31b-it",
+  "meta/llama-3.2-11b-vision-instruct",
+  "meta/llama-3.2-90b-vision-instruct",
+  "meta/muse-glimmer-30b",
+  "nvidia/nemotron-3-super-120b-a12b",
+  "openai/gpt-oss-20b",
   // Explicit hosted HTTP 410 retirement response, checked 2026-11-03.
   "z-ai/glm-5.3",
   // Explicit HTTP 410 + past NVIDIA card notices, checked 2026-10-17.

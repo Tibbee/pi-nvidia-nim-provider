@@ -97,7 +97,7 @@ try {
   // must reach the wire, while sampling remains omitted for server defaults.
   for (const [id, expectedLimit] of [
     ["stepfun-ai/step-5-preview", 131072],
-    ["meta/llama-3.2-11b-vision-instruct", 8192],
+    ["poolside/laguna-xs-2.1", 16384],
     ["minimaxai/minimax-m3.1-flash", 65536],
     ["nvidia/nemotron-3.5-bolt-e4b", 32768],
     ["mistralai/mistral-large-4-1t-a52b", 131072],

@@ -4,11 +4,16 @@ import { classifyThinkingFormat, findFamily } from "../config/model-families";
 import { PROVIDER_MODEL_CONFIGS, handleBeforeProviderRequest } from "../index";
 import { DEFAULT_NIM_IMAGE_MODEL_ID, NIM_IMAGE_MODELS, getNimImageCapability } from "../models/image-models";
 import { getReasoningCapability } from "../models/capabilities";
-import { classifyAvailability } from "../tools/probe_shipped_alive";
+import { auditChatModel, classifyAvailability } from "../tools/probe_shipped_alive";
 
-for (const id of ["mistralai/mistral-nemotron", "moonshotai/kimi-k3"]) {
-  assert.equal(STATIC_MODEL_MAP.has(id), false);
-  assert.equal(getAllMetadata().some(m => m.id === id), false, "retired rows cannot re-enter the generated catalog");
+for (const id of [
+  "mistralai/mistral-nemotron", "moonshotai/kimi-k3",
+  "deepseek-ai/deepseek-v4.1-flash", "google/diffusiongemma-26b-a4b-it", "google/gemma-4-31b-it",
+  "meta/llama-3.2-11b-vision-instruct", "meta/llama-3.2-90b-vision-instruct", "meta/muse-glimmer-30b",
+  "nvidia/nemotron-3-super-120b-a12b", "openai/gpt-oss-20b",
+]) {
+  assert.equal(STATIC_MODEL_MAP.has(id), false, id);
+  assert.equal(getAllMetadata().some(m => m.id === id), false, `${id}: retired rows cannot re-enter the generated catalog`);
 }
 // The previously scheduled retirement is now confirmed by hosted HTTP 410.
 assert.equal(STATIC_MODEL_MAP.has("z-ai/glm-5.3"), false);
@@ -24,10 +29,6 @@ assert.equal(step.compat?.requiresReasoningContentOnAssistantMessages, true);
 assert.deepEqual(step.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(step.id)?.semantics.canDisable, false);
 assert.equal(classifyThinkingFormat(step.id), "none");
-
-assert.equal(STATIC_MODEL_MAP.get("meta/llama-3.2-11b-vision-instruct")?.maxTokens, 8192);
-assert.equal(STATIC_MODEL_MAP.get("openai/gpt-oss-20b")?.maxTokens, 4096,
-  "the documented GPT-OSS hosted cap must not inherit Step's larger allowance");
 
 const mini = STATIC_MODEL_MAP.get("minimaxai/minimax-m3.1-flash")!;
 assert.ok(mini);
@@ -79,8 +80,8 @@ assert.equal(kimiPro.reasoning, true);
 assert.equal(classifyThinkingFormat(kimiPro.id), "none", "K3.1 Pro must bypass the retired K3 thinking transform");
 assert.deepEqual(kimiPro.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: "max" });
 
-assert.equal(STATIC_MODEL_MAP.size, 19);
-assert.equal(PROVIDER_MODEL_CONFIGS.length, 21, "both image models remain registered with the 19 chat models");
+assert.equal(STATIC_MODEL_MAP.size, 11);
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 13, "both image models remain registered with the 11 chat models");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);
@@ -110,4 +111,15 @@ for (const status of [undefined, 400, 401, 402, 403, 404, 422, 429, 500, 503, 50
 }
 assert.equal(classifyAvailability(410, "unknown gateway response"), "inconclusive");
 assert.equal(classifyAvailability(200), "responding");
+const notice = "The model has reached its end of life on 2026-11-12T09:00:00Z and is no longer available.";
+assert.equal(classifyAvailability(410, notice, Date.parse("2026-11-12T08:59:59Z")), "inconclusive");
+assert.equal(classifyAvailability(410, notice, Date.parse("2026-11-12T09:00:00Z")), "retired");
+const fetchBeforeAudit = globalThis.fetch;
+try {
+  globalThis.fetch = async () => Response.json({ detail: notice }, { status: 410 });
+  const audit = await auditChatModel("test/model", "test-key");
+  assert.equal(audit.retirementDate, "2026-11-12");
+} finally {
+  globalThis.fetch = fetchBeforeAudit;
+}
 console.log("model release and retirement-policy tests passed");

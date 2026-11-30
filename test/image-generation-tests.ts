@@ -140,7 +140,7 @@ for (const chatModel of STATIC_MODELS) {
 }
 assert.equal(
   (config.models as Array<any>).some((m) => m.id === "deepseek-ai/deepseek-v4.1-flash"),
-  true,
+  false,
 );
 assert.equal(PROVIDER_MODEL_CONFIGS.length, config.models.length);
 
@@ -173,17 +173,16 @@ assert.ok(events.includes("after_provider_response"));
 const chatRewrite = handleBeforeProviderRequest(
   {
     payload: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      thinking: { type: "enabled" },
-      reasoning_effort: "high",
+      model: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+      reasoning_effort: "low",
       messages: [{ role: "user", content: "hello" }],
     },
   },
   { model: { provider: "nvidia-nim" } } as never,
 ) as Record<string, unknown>;
 assert.ok(chatRewrite, "chat hook still transforms NIM chat payloads");
-assert.deepEqual(chatRewrite.chat_template_kwargs, { thinking: true, reasoning_effort: "high" });
-assert.equal(chatRewrite.max_tokens, 262144);
+assert.deepEqual(chatRewrite.chat_template_kwargs, { enable_thinking: true, low_effort: true });
+assert.equal(chatRewrite.max_tokens, 131072);
 
 // Image payloads are never chat-transformed.
 assert.equal(

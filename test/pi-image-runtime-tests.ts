@@ -54,7 +54,7 @@ try {
   assert.ok(painter);
   assert.equal(painter.baseUrl, "https://model.example.test/images");
   assert.equal(registry.getModelsOfType("image", "nvidia-nim").length, 2);
-  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 19);
+  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 11);
   assert.ok(registry.getModelOfType("chat", "nvidia-nim", "moonshotai/kimi-k3.1-pro"));
 
   // Exercise Pi's actual argument validator, not just the tool execute function.

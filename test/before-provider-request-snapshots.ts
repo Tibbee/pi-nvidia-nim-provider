@@ -57,15 +57,15 @@ const cases = [
     expected: { model: "nvidia/nemotron-3.5-bolt-e4b", chat_template_kwargs: { enable_thinking: enabled, preserve_thinking: true }, messages: [{ role: "user", content: "hello" }], max_tokens: 32768 },
   })),
   {
-    name: "nemotron 3 super maps low effort and budget",
+    name: "nemotron 3.5 lightning maps low effort and budget",
     provider: "nvidia-nim",
     payload: {
-      model: "nvidia/nemotron-3-super-120b-a12b",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       reasoning_effort: "low",
       messages: [{ role: "user", content: "hello" }],
     },
     expected: {
-      model: "nvidia/nemotron-3-super-120b-a12b",
+      model: "nvidia/nemotron-3.5-lightning-30b-a3b",
       messages: [{ role: "user", content: "hello" }],
       chat_template_kwargs: { enable_thinking: true, low_effort: true },
       reasoning_budget: 32768,
@@ -73,19 +73,14 @@ const cases = [
     },
   },
   {
-    name: "gpt-oss-20b injects max_tokens",
+    name: "retired gpt-oss-20b is not transformed",
     provider: "nvidia-nim",
     payload: {
       model: "openai/gpt-oss-20b",
       reasoning_effort: "low",
       messages: [{ role: "user", content: "hello" }],
     },
-    expected: {
-      model: "openai/gpt-oss-20b",
-      reasoning_effort: "low",
-      messages: [{ role: "user", content: "hello" }],
-      max_tokens: 4096,
-    },
+    expected: undefined,
   },
   {
     name: "laguna xs 2.1 uses chat-template thinking",
@@ -103,70 +98,10 @@ const cases = [
     },
   },
   {
-    name: "deepseek-v4.1-flash rewrites thinking + effort into chat_template_kwargs",
+    name: "retired DeepSeek model is not transformed",
     provider: "nvidia-nim",
-    payload: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      thinking: { type: "enabled" },
-      reasoning_effort: "high",
-      messages: [{ role: "user", content: "hello" }],
-    },
-    expected: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      messages: [{ role: "user", content: "hello" }],
-      chat_template_kwargs: {
-        thinking: true,
-        reasoning_effort: "high",
-      },
-      max_tokens: 262144,
-    },
-  },
-  {
-    name: "deepseek-v4.1-flash disables thinking boolean-only",
-    provider: "nvidia-nim",
-    payload: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      thinking: { type: "disabled" },
-      reasoning_effort: "none",
-      messages: [{ role: "user", content: "hello" }],
-    },
-    expected: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      messages: [{ role: "user", content: "hello" }],
-      chat_template_kwargs: {
-        thinking: false,
-      },
-      max_tokens: 262144,
-    },
-  },
-  {
-    name: "deepseek-v4.1-flash keeps image content parts intact",
-    provider: "nvidia-nim",
-    payload: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "describe this" },
-            { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
-          ],
-        },
-      ],
-    },
-    expected: {
-      model: "deepseek-ai/deepseek-v4.1-flash",
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: "describe this" },
-            { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
-          ],
-        },
-      ],
-      max_tokens: 262144,
-    },
+    payload: { model: "deepseek-ai/deepseek-v4.1-flash", reasoning_effort: "high" },
+    expected: undefined,
   },
   {
     name: "non-NIM models are untouched",
@@ -183,7 +118,7 @@ const cases = [
     name: "known NIM model is untouched for another provider",
     provider: "openrouter",
     payload: {
-      model: "moonshotai/kimi-k3",
+      model: "moonshotai/kimi-k3.1-pro",
       thinking: { type: "enabled" },
       messages: [{ role: "user", content: "hello" }],
     },

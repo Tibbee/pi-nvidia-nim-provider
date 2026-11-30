@@ -4,8 +4,13 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { STATIC_MODELS } from "../models/registry";
 
-export function classifyAvailability(status: number | undefined, body = "") {
-  if (status === 410 && /end of life|retir|deprecat|no longer (?:available|supported)/i.test(body)) return "retired";
+const RETIREMENT_DATE = /\b(20\d{2}-\d{2}-\d{2})(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)?\b/;
+
+export function classifyAvailability(status: number | undefined, body = "", observedAt = Date.now()) {
+  if (status === 410 && /end of life|retir|deprecat|no longer (?:available|supported)/i.test(body)) {
+    const date = body.match(RETIREMENT_DATE)?.[0];
+    return date && Date.parse(date) > observedAt ? "inconclusive" : "retired";
+  }
   if (status !== undefined && status >= 200 && status < 300) return "responding";
   return "inconclusive";
 }
@@ -22,7 +27,7 @@ export async function auditChatModel(id: string, apiKey: string, timeoutMs = 30_
     const body = await response.text();
     const classification = classifyAvailability(response.status, body);
     const retirementDate = classification === "retired"
-      ? body.match(/\b20\d{2}-\d{2}-\d{2}\b/)?.[0] : undefined;
+      ? body.match(RETIREMENT_DATE)?.[1] : undefined;
     return { id, status: response.status, classification, retirementDate, elapsedMs: Date.now() - started };
   } catch {
     return { id, classification: "inconclusive", failure: "timeout-or-network", elapsedMs: Date.now() - started };

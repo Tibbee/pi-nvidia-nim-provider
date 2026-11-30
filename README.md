@@ -302,11 +302,11 @@ Image generation uses the same build.nvidia.com account and key as chat (40 requ
 
 NVIDIA NIM models do not all use the same thinking controls. The extension translates Pi's thinking settings into the request format each model supports and handles compatibility fixes for older endpoints.
 
-Models with thinking support include Mistral Large 4, MiniMax M3.1 Flash, DeepSeek V4.1 Flash, GLM-5.3 Flash, Step 5 Preview, Muse Glimmer, DiffusionGemma, Nemotron (3-Nano Omni, 3-Super, 3-Ultra, 3.5 Bolt E4B, 3.5 Lightning, 3.5 Super VL), GPT-OSS 20B, and Laguna XS 2.1.
+The catalog includes Kimi K3.1 Pro, Mistral Large 4, MiniMax M3.1 Flash, GLM-5.3 Flash, Step 5 Preview, Nemotron (3-Nano Omni, 3-Ultra, 3.5 Bolt E4B, 3.5 Lightning, 3.5 Super VL), and Laguna XS 2.1.
 
-GLM-5.3 Flash always use thinking and offer `low`, `high`, and `max`. Mistral Large 4 also always reasons and accepts `low`, `medium`, and `high`; its high level is the endpoint default and there is no off mode. DeepSeek V4.1 Flash offers `off`, `high`, and `max`. Step 5 Preview always reasons and exposes low, medium, and high; no disable mode is advertised. Nemotron 3.5 Super VL offers `off`, `low`, and `high`; the extension translates them into the playground's chat-template flags. Other models use their own effort levels or on/off controls.
+GLM-5.3 Flash always reasons and offers `low`, `high`, and `max`. Mistral Large 4 and Step 5 Preview also always reason and expose `low`, `medium`, and `high`. Nemotron 3.5 Super VL offers `off`, `low`, and `high`, which the extension translates into the playground's chat-template flags. Other models use their own effort levels or on/off controls.
 
-The 2026-10-17 retirement audit removed **Mistral Nemotron** (notice: September 27/28) and **Kimi K3** (October 14/15), both confirmed by explicit HTTP 410 responses. **GLM-5.3 was removed on 2026-11-03** after the hosted API returned explicit HTTP 410 retirement evidence. GLM-5.3 Flash remains registered; its timeout is inconclusive. All timeout/503 results remain registered; availability failures do not prove deprecation. See the [full audit](docs/chat-model-notes.md#catalog-audit-2026-10-17).
+The [2026-11-30 audit](docs/chat-model-notes.md#hosted-retirement-audit-2026-11-30) removed eight chat models, including DiffusionGemma, after NVIDIA returned explicit HTTP 410 end-of-life notices. The audit kept MiniMax M3.1 Flash, Kimi K3.1 Pro, and GLM-5.3 Flash because their requests were inconclusive.
 
 Hosted availability and response times vary. The dates below describe recorded tests, not a guarantee of current availability. See [chat model notes](docs/chat-model-notes.md) for detailed probe findings, endpoint retirements, and latency observations.
 
@@ -322,14 +322,11 @@ A `probe-passed` transport result means the request shape produced the expected 
 | Nemotron 3.5 Bolt E4B | off / on (Pi high) | native `enable_thinking` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Step 5 Preview | low / medium / high; always-on | top-level `reasoning_effort` (admission probed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |
 | Nemotron 3.5 Super VL | off / low / high | `enable_thinking` / `low_effort` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-17 | documented |
-| DeepSeek V4.1 Flash | off / high / max | `chat_template_kwargs` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | documented |
-| GLM-5.3 | low / high / max (exactly three levels); always-on | `reasoning_effort` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | probe-passed |
 | GLM-5.3 Flash | low / high / max (exactly three levels); always-on; image input (up to 8/request) | `reasoning_effort` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | probe-passed |
 | Laguna XS 2.1 | on / off toggle | `enable_thinking` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | unknown |
-| Muse Glimmer 30B | none / minimal / low / medium / high / max | `reasoning_effort` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | documented |
 | Nemotron 3.5 Lightning 30B | enable_thinking on/off | `enable_thinking` + `reasoning_budget` (probe-passed) | `reasoning_content` (probe-passed) | probe-passed | probe-passed |
 
-Probe dates: GLM-5.3 Flash were probed on 2026-09-16 (effort-ladder depth, tools, streaming, vision for Flash) and re-probed on 2026-09-17 for latency; Step 5 Preview and Super VL were probed on 2026-10-17; Mistral Large 4 was probed on 2026-10-30 (effort ladder, streaming, image acceptance, output admission); the older remaining rows were verified in August 2026 releases. Kimi K3's historical findings remain in the source records, but it is no longer registered. DeepSeek V4.1 Flash was probed on 2026-09-25; baseline, `thinking: false`, `high`, `max`, and both top-level effort shapes; its ~198 s wait for a first byte is the latency to expect at the moment.
+GLM-5.3 Flash was probed on 2026-09-16 for effort depth, tools, streaming, and vision, then on 2026-09-17 for latency. Step 5 Preview and Super VL were probed on 2026-10-17. Mistral Large 4 was probed on 2026-10-30 for effort levels, streaming, image input, and output allowance. Historical results for retired models remain in the [chat model notes](docs/chat-model-notes.md).
 
 The remaining models work through their family rules, but don't call them live-verified unless they appear in this matrix or have a matching compatibility report.
 

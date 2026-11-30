@@ -8,6 +8,13 @@ All notable changes to `pi-extension-nvidia-nim` are documented here.
 
 - Add a filterable capability table to `compare:pi` with exact Pi thinking levels, image operations, and recorded tool-calling evidence for both NVIDIA catalogs.
 
+## [1.22.1] - 2026-11-30
+
+### Fixed
+
+- Remove eight chat models after NVIDIA NIM returned explicit HTTP 410 end-of-life notices for each. The catalog retains 11 chat models and two image models. The [hosted audit](docs/chat-model-notes.md#hosted-retirement-audit-2026-11-30) records each decision.
+- Record the date from ISO 8601 retirement notices in the audit report and treat future-dated notices as inconclusive until their effective time.
+
 ## [1.22.0] - 2026-11-30
 
 ### Added

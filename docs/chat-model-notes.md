@@ -4,6 +4,60 @@ These notes were moved from the README to keep setup instructions easier to find
 
 [Back to the README](../README.md#chat-models-and-thinking-support)
 
+## Hosted retirement audit 2026-11-30
+
+The audit made one bounded chat request per registered model against
+`integrate.api.nvidia.com/v1/chat/completions`, using a four-token cap and a
+30-second deadline. Of 19 models, eight responded with HTTP 200, eight returned
+HTTP 410 with an effective end-of-life timestamp, and three timed out. A second
+request to each 410 candidate confirmed that NVIDIA named the exact model ID and
+said its hosted endpoint had reached end of life. NVIDIA also marks the
+[DiffusionGemma playground](https://build.nvidia.com/google/diffusiongemma-26b-a4b-it/playground) endpoint deprecated.
+
+| Model ID | Audit result |
+|---|---|
+| `deepseek-ai/deepseek-v4.1-flash` | 410, end of life 2026-11-16 08:00 UTC |
+| `google/diffusiongemma-26b-a4b-it` | 410, end of life 2026-11-12 09:00 UTC |
+| `google/gemma-4-31b-it` | 410, end of life 2026-11-24 09:00 UTC |
+| `meta/llama-3.2-11b-vision-instruct` | 410, end of life 2026-11-05 09:00 UTC |
+| `meta/llama-3.2-90b-vision-instruct` | 410, end of life 2026-11-16 09:00 UTC |
+| `meta/muse-glimmer-30b` | 410, end of life 2026-11-24 09:00 UTC |
+| `minimaxai/minimax-m3.1-flash` | Inconclusive, 30-second deadline |
+| `mistralai/mistral-large-4-1t-a52b` | 200 |
+| `moonshotai/kimi-k3.1-pro` | Inconclusive, 30-second deadline |
+| `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning` | 200 |
+| `nvidia/nemotron-3-super-120b-a12b` | 410, end of life 2026-10-03 09:00 UTC |
+| `nvidia/nemotron-3-ultra-550b-a55b` | 200 |
+| `nvidia/nemotron-3.5-bolt-e4b` | 200 |
+| `nvidia/nemotron-3.5-lightning-30b-a3b` | 200 |
+| `nvidia/nemotron-3.5-super-vl-120b-a12b` | 200 |
+| `openai/gpt-oss-20b` | 410, end of life 2026-11-18 08:00 UTC |
+| `poolside/laguna-xs-2.1` | 200 |
+| `stepfun-ai/step-5-preview` | 200 |
+| `z-ai/glm-5.3-flash` | Inconclusive, 30-second deadline |
+
+Version 1.22.1 adds exactly the eight confirmed IDs to the generator exclusions
+and regenerates the catalog with `--prune-retired`. Pi registers 11 chat models
+and both existing image models. HTTP 200 establishes that the route responded
+to the short probe. It does not verify tool calls, modalities, or thinking levels.
+
+### Low-effort follow-up
+
+Later on 2026-11-30, the three inconclusive models each received one
+non-streaming request with top-level `reasoning_effort: "low"`, the same
+four-token cap, and a five-minute deadline.
+
+| Model ID | Hosted follow-up | Elapsed |
+|---|---|---:|
+| `minimaxai/minimax-m3.1-flash` | HTTP 200 | 86.7 s |
+| `moonshotai/kimi-k3.1-pro` | HTTP 200 | 180.0 s |
+| `z-ai/glm-5.3-flash` | Inconclusive, client deadline | 300.0 s |
+
+All three stayed registered. NVIDIA's public catalog still listed each free
+endpoint as available. These single requests measured availability with `low`.
+A speed comparison would require a default-effort control with the same deadline.
+[MiniMax](https://build.nvidia.com/minimaxai/minimax-m3.1-flash) · [Kimi](https://build.nvidia.com/moonshotai/kimi-k3_1-pro) · [GLM](https://build.nvidia.com/z-ai/glm-5-3-flash)
+
 ## NVIDIA API reference moved to the build pages (2026-11-22)
 
 NVIDIA moved the per-model API reference onto the build pages. The spec now

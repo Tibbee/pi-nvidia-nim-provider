@@ -8,6 +8,7 @@ import {
   STATIC_MODEL_MAP,
 } from "../models/registry";
 import { applyFamilyCompat } from "../config/model-families";
+import { applyCustomThinkingFormat } from "../handlers/thinking";
 import type { NimModelConfig } from "../models/types";
 import {
   DEEPSEEK_V41_FLASH_REASONING_CAPABILITY,
@@ -107,7 +108,6 @@ assert.equal(STATIC_MODEL_MAP.has("deepseek-ai/deepseek-v4-flash"), false);
 assert.equal(STATIC_MODEL_MAP.has("deepseek-ai/deepseek-v4-pro"), false);
 // End of life 2026-09-21 (HTTP 410 Gone) — removed from the catalog.
 assert.equal(STATIC_MODEL_MAP.has("deepseek-ai/deepseek-v4-flash-0731"), false);
-assert.equal(STATIC_MODEL_MAP.has("deepseek-ai/deepseek-v4.1-flash"), true);
 
 // Retired 2026-07/08 (HTTP 410 Gone). Must not be re-added by future scraper runs.
 const RETIRED_2026 = [
@@ -217,7 +217,8 @@ assert.equal(MISTRAL_LARGE_4_REASONING_CAPABILITY.verification.tools, "probe-pas
 
 // A metadata-provided ladder must not change how other reasoning-effort models
 // are presented: gpt-oss keeps its intentional minimal -> low alias.
-assert.equal(STATIC_MODEL_MAP.get("openai/gpt-oss-20b")?.thinkingLevelMap?.minimal, "low");
+const [gptOss] = applyFamilyCompat([baseModel("openai/gpt-oss-20b")]);
+assert.equal(gptOss.thinkingLevelMap?.minimal, "low");
 
 // Ghost 2026-08: listed in the catalog but chat requests 404
 // "Function not found for account" (dead routing, not EOL-announced).
@@ -289,41 +290,19 @@ const deepseekV4Levels = {
   xhigh: null,
   max: "max",
 };
-for (const modelId of ["deepseek-ai/deepseek-v4.1-flash"]) {
-  const model = STATIC_MODEL_MAP.get(modelId);
-  assert.deepEqual(model?.thinkingLevelMap, deepseekV4Levels, modelId);
-}
-
-// DeepSeek V4.1-Flash: multimodal, a 1,048,576-token combined window, and the
-// same chat_template_kwargs thinking transport as the V4 Flash line — probed on
-// 2026-09-25 (thinking:false suppressed reasoning, reasoning_effort "max"
-// deepened it), so it inherits the deepseek-v4 family ladder and hidden
-// intermediate levels. Its output cap is the card's 262,144-token default
-// rather than the 1,048,576-token parameter maximum (which equals the whole
-// context window).
-const deepseekV41 = STATIC_MODEL_MAP.get("deepseek-ai/deepseek-v4.1-flash");
-assert.ok(deepseekV41);
-assert.equal(deepseekV41.reasoning, true);
-assert.deepEqual(deepseekV41.input, ["text", "image"]);
-assert.equal(deepseekV41.contextWindow, 1048576);
-assert.equal(deepseekV41.maxTokens, 262144);
-assert.equal(classifyThinkingFormat("deepseek-ai/deepseek-v4.1-flash"), "deepseek-v4");
-assert.equal(deepseekV41.compat?.supportsReasoningEffort, true);
-assert.equal(deepseekV41.compat?.requiresReasoningContentOnAssistantMessages, true);
-assert.equal(deepseekV41.compat?.maxTokensField, "max_tokens");
-assert.deepEqual(deepseekV41.thinkingLevelMap, deepseekV4Levels);
+// Family compatibility remains covered independently of the retired catalog row.
+assert.equal(deepSeekNim.reasoning, true);
+assert.equal(deepSeekNim.compat?.supportsReasoningEffort, true);
+assert.equal(deepSeekNim.compat?.requiresReasoningContentOnAssistantMessages, true);
+assert.equal(deepSeekNim.compat?.maxTokensField, "max_tokens");
+assert.deepEqual(deepSeekNim.thinkingLevelMap, deepseekV4Levels);
 assert.equal(classifyThinkingFormat("openai/gpt-oss-20b"), "none");
 assert.equal(STATIC_MODEL_MAP.get("poolside/laguna-xs-2.1")?.reasoning, true);
 assert.equal(STATIC_MODEL_MAP.get("poolside/laguna-xs-2.1")?.compat?.thinkingFormat, "qwen-chat-template");
 // Explicit retirement: preserve historical handler/capability evidence without registering it.
 assert.equal(STATIC_MODEL_MAP.has("moonshotai/kimi-k3"), false);
 assert.equal(STATIC_MODEL_MAP.has("mistralai/mistral-nemotron"), false);
-const museGlimmer = STATIC_MODEL_MAP.get("meta/muse-glimmer-30b");
-assert.ok(museGlimmer);
-assert.equal(museGlimmer.reasoning, true);
-assert.deepEqual(museGlimmer.input, ["text", "image"]);
-assert.equal(museGlimmer.contextWindow, 131072);
-assert.equal(museGlimmer.maxTokens, 131072);
+const [museGlimmer] = applyFamilyCompat([baseModel("meta/muse-glimmer-30b")]);
 assert.equal(museGlimmer.compat?.supportsReasoningEffort, true);
 assert.equal(museGlimmer.compat?.requiresReasoningContentOnAssistantMessages, true);
 assert.deepEqual(museGlimmer.thinkingLevelMap, {
@@ -431,22 +410,15 @@ assert.equal(ctx4.notifications[0].msg, "NVIDIA NIM rate-limited.");
 handleAfterProviderResponse({ status: 429, headers: {} }, undefined as any);
 
 // 8) DeepSeek V4 rewrite should move thinking fields into chat_template_kwargs.
-const deepseekPayload = {
-  model: "deepseek-ai/deepseek-v4.1-flash",
-  thinking: { type: "enabled" },
-  reasoning_effort: "high",
-  messages: [],
-};
-const rewritten = handleBeforeProviderRequest(
-  { payload: deepseekPayload },
-  { model: { provider: "nvidia-nim" } as any },
-) as Record<string, unknown>;
-assert.ok(rewritten);
-assert.equal("thinking" in rewritten, false);
-assert.equal("reasoning_effort" in rewritten, false);
-assert.deepEqual(rewritten.chat_template_kwargs, {
-  thinking: true,
-  reasoning_effort: "high",
-});
+for (const enabled of [true, false]) {
+  const payload: Record<string, unknown> = {
+    thinking: { type: enabled ? "enabled" : "disabled" },
+    reasoning_effort: enabled ? "high" : "none",
+  };
+  assert.equal(applyCustomThinkingFormat(payload, "deepseek-v4").modified, true);
+  assert.deepEqual(payload, {
+    chat_template_kwargs: { thinking: enabled, ...(enabled ? { reasoning_effort: "high" } : {}) },
+  });
+}
 
 console.log("refactor checks passed");

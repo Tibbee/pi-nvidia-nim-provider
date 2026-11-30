@@ -20,14 +20,6 @@
     "supportsVision": false
   },
   {
-    "id": "deepseek-ai/deepseek-v4.1-flash",
-    "maxOutputTokens": 262144,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "contextWindow": 1048576,
-    "thinkingFormat": "deepseek-v4"
-  },
-  {
     "id": "google/codegemma-1.1-7b",
     "supportsReasoning": false,
     "supportsVision": false
@@ -41,31 +33,6 @@
     "id": "google/deplot",
     "supportsReasoning": false,
     "supportsVision": false
-  },
-  {
-    "id": "google/diffusiongemma-26b-a4b-it",
-    "maxOutputTokens": 32768,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "exampleRequestExtra": {
-      "chat_template_kwargs": {
-        "enable_thinking": true
-      }
-    },
-    "contextWindow": 262144
-  },
-  {
-    "id": "google/gemma-4-31b-it",
-    "maxOutputTokens": 32768,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "exampleRequestExtra": {
-      "chat_template_kwargs": {
-        "enable_thinking": true
-      }
-    },
-    "contextWindow": 262144,
-    "thinkingFormat": "qwen-chat-template"
   },
   {
     "id": "google/recurrentgemma-2b",
@@ -85,39 +52,9 @@
     "supportsVision": false
   },
   {
-    "id": "meta/llama-3.2-11b-vision-instruct",
-    "supportsVision": true,
-    "contextWindow": 128000,
-    "maxOutputTokens": 8192,
-    "supportsReasoning": false
-  },
-  {
-    "id": "meta/llama-3.2-90b-vision-instruct",
-    "supportsVision": true,
-    "contextWindow": 128000,
-    "maxOutputTokens": 8192,
-    "supportsReasoning": false
-  },
-  {
     "id": "meta/llama-guard-4-12b",
     "supportsVision": true,
     "supportsReasoning": false
-  },
-  {
-    "id": "meta/muse-glimmer-30b",
-    "maxOutputTokens": 131072,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "reasoningEffortValues": [
-      "none",
-      "minimal",
-      "low",
-      "medium",
-      "high",
-      "max"
-    ],
-    "thinkingFormat": "reasoning-effort",
-    "contextWindow": 131072
   },
   {
     "id": "microsoft/kosmos-2",
@@ -291,25 +228,6 @@
     "thinkingFormat": "qwen-chat-template"
   },
   {
-    "id": "nvidia/nemotron-3-super-120b-a12b",
-    "maxOutputTokens": 32768,
-    "reasoningBudget": 32768,
-    "reasoningEffortValues": [
-      "none",
-      "low",
-      "high"
-    ],
-    "exampleRequestExtra": {
-      "chat_template_kwargs": {
-        "enable_thinking": false
-      }
-    },
-    "supportsReasoning": true,
-    "contextWindow": 1048576,
-    "thinkingFormat": "nemotron-3-super-effort",
-    "supportsVision": false
-  },
-  {
     "id": "nvidia/nemotron-3-ultra-550b-a55b",
     "maxOutputTokens": 32768,
     "reasoningBudget": 32768,
@@ -434,35 +352,6 @@
   {
     "id": "nvidia/riva-translate-4b-instruct-v1.1",
     "supportsReasoning": false,
-    "supportsVision": false
-  },
-  {
-    "id": "openai/gpt-oss-20b",
-    "maxOutputTokens": 4096,
-    "reasoningEffortValues": [
-      "low",
-      "medium",
-      "high"
-    ],
-    "exampleRequestExtra": {
-      "input": [
-        {
-          "type": "message",
-          "role": "user",
-          "content": [
-            {
-              "type": "input_text",
-              "text": "Solve this step by step: What is 15 * 24?"
-            }
-          ]
-        }
-      ],
-      "reasoning_effort": "medium",
-      "max_output_tokens": 1000
-    },
-    "supportsReasoning": true,
-    "contextWindow": 128000,
-    "thinkingFormat": "reasoning-effort",
     "supportsVision": false
   },
   {

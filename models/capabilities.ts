@@ -412,7 +412,30 @@ export const NEMOTRON_35_BOLT_REASONING_CAPABILITY: ReasoningCapability = {
   },
 };
 
+/** Hosted Inkling 2 Small, probed 2026-12-03. The API accepts minimal through
+ * max, and none still emits reasoning. Verified streaming, PNG input, and
+ * an automatic tool call followed by a tool result with reasoning replay.
+ * https://build.nvidia.com/thinkingmachines/inkling-2-small/apireference
+ */
+export const INKLING_2_SMALL_REASONING_CAPABILITY: ReasoningCapability = {
+  modelId: "thinkingmachines/inkling-2-small",
+  semantics: {
+    defaultEnabled: true, canDisable: false, supportsEffort: true,
+    acceptedEfforts: ["minimal", "low", "medium", "high", "xhigh", "max"],
+    effectiveEffortMapping: { minimal: "minimal", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" },
+    supportsInterleavedThinking: "unknown",
+    supportsPreservedThinking: true,
+    responseField: "reasoning_content",
+  },
+  nimTransport: { requestEncoding: "reasoning-effort", responseEncoding: "reasoning_content" },
+  verification: {
+    semantics: "probe-passed", requestTransport: "probe-passed", responseTransport: "probe-passed",
+    streaming: "probe-passed", tools: "probe-passed", preservedThinking: "probe-passed",
+  },
+};
+
 const CAPABILITIES = new Map<string, ReasoningCapability>([
+  [INKLING_2_SMALL_REASONING_CAPABILITY.modelId, INKLING_2_SMALL_REASONING_CAPABILITY],
   [MISTRAL_LARGE_4_REASONING_CAPABILITY.modelId, MISTRAL_LARGE_4_REASONING_CAPABILITY],
   [MINIMAX_M31_FLASH_REASONING_CAPABILITY.modelId, MINIMAX_M31_FLASH_REASONING_CAPABILITY],
   [NEMOTRON_35_BOLT_REASONING_CAPABILITY.modelId, NEMOTRON_35_BOLT_REASONING_CAPABILITY],

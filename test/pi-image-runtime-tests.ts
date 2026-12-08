@@ -54,8 +54,9 @@ try {
   assert.ok(painter);
   assert.equal(painter.baseUrl, "https://model.example.test/images");
   assert.equal(registry.getModelsOfType("image", "nvidia-nim").length, 2);
-  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 11);
+  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 12);
   assert.ok(registry.getModelOfType("chat", "nvidia-nim", "moonshotai/kimi-k3.1-pro"));
+  assert.ok(registry.getModelOfType("chat", "nvidia-nim", "thinkingmachines/inkling-2-small"));
 
   // Exercise Pi's actual argument validator, not just the tool execute function.
   const validate = (args: unknown) => ai.validateToolArguments(NIM_IMAGE_TOOL, {

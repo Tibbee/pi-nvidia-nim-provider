@@ -4,6 +4,23 @@ These notes were moved from the README to keep setup instructions easier to find
 
 [Back to the README](../README.md#chat-models-and-thinking-support)
 
+## Inkling 2 Small (2026-12-03)
+
+NVIDIA's authenticated catalog listed `thinkingmachines/inkling-2-small`. A short chat request returned HTTP 200 with the expected answer `12`. At default effort it returned the answer and separate reasoning.
+
+| Capability | Hosted result |
+|---|---|
+| Thinking | The levels minimal, low, medium, high, xhigh, and max completed the same short prompt as top-level `reasoning_effort`. An HTTP 400 for an invalid value listed the recognized enum, including the undocumented `minimal`. |
+| Disabling thinking | Pi hides `off`. With `none`, one short request returned separate reasoning and another returned only the answer. A longer request reasoned in the answer field and hit the cap. A short request with `chat_template_kwargs.enable_thinking: false` still returned separate reasoning. |
+| Streaming | Requests at `low`, `medium`, `high`, `xhigh`, and `max` returned separate `reasoning_content` and answer deltas, followed by the stream terminator. |
+| Vision | The model read a 192×192 PNG data URL and identified a red circle on the left and a blue square on the right. |
+| Tool calling | In JSON and streaming, the model chose the supplied function on its own and returned the requested argument and a call ID. After replaying assistant reasoning, it answered with the value from the tool result. |
+
+At temperature zero, `minimal` and `low` solved a counting problem within 4,096 tokens. Default effort and `medium` through `max` hit the cap before answering. These single samples leave relative reasoning depth open. NVIDIA documents a 1M-token combined context and a 131,072-token output limit. A short request at `max_tokens: 131072` succeeded. The probes did not fill either limit.
+
+[NVIDIA model card](https://build.nvidia.com/thinkingmachines/inkling-2-small/modelcard) ·
+[NVIDIA API reference](https://build.nvidia.com/thinkingmachines/inkling-2-small/apireference)
+
 ## Hosted retirement audit 2026-11-30
 
 The audit made one bounded chat request per registered model against

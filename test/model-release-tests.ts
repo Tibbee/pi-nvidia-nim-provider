@@ -80,8 +80,20 @@ assert.equal(kimiPro.reasoning, true);
 assert.equal(classifyThinkingFormat(kimiPro.id), "none", "K3.1 Pro must bypass the retired K3 thinking transform");
 assert.deepEqual(kimiPro.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: "max" });
 
-assert.equal(STATIC_MODEL_MAP.size, 11);
-assert.equal(PROVIDER_MODEL_CONFIGS.length, 13, "both image models remain registered with the 11 chat models");
+const inkling = STATIC_MODEL_MAP.get("thinkingmachines/inkling-2-small")!;
+assert.ok(inkling);
+assert.deepEqual(inkling.input, ["text", "image"]);
+assert.equal(inkling.contextWindow, 1000000);
+assert.equal(inkling.maxTokens, 131072);
+assert.equal(inkling.reasoning, true);
+assert.equal(inkling.compat?.supportsDeveloperRole, false);
+assert.equal(inkling.compat?.supportsReasoningEffort, true);
+assert.equal(inkling.compat?.requiresReasoningContentOnAssistantMessages, true);
+assert.deepEqual(inkling.thinkingLevelMap, { off: null, minimal: "minimal", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" });
+assert.equal(getReasoningCapability(inkling.id)?.semantics.canDisable, false);
+
+assert.equal(STATIC_MODEL_MAP.size, 12);
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 14, "both image models remain registered with the 12 chat models");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);

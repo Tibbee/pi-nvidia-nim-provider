@@ -395,6 +395,31 @@
     "thinkingFormat": "reasoning-effort"
   },
   {
+    "id": "thinkingmachines/inkling-2-small",
+    "maxOutputTokens": 131072,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "reasoningEffortValues": [
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "thinkingFormat": "reasoning-effort",
+    "thinkingLevelMap": {
+      "off": null,
+      "minimal": "minimal",
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": "max"
+    },
+    "contextWindow": 1000000
+  },
+  {
     "id": "z-ai/glm-5.3-flash",
     "supportsReasoning": true,
     "reasoningEffortValues": [

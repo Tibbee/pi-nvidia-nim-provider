@@ -11,6 +11,17 @@ export interface ModelFamily {
 
 // Ordered specific → general; first match wins.
 export const MODEL_FAMILIES: ModelFamily[] = [
+  // Inkling accepts system messages, top-level effort, and reasoning replay.
+  {
+    name: "inkling-2-small",
+    pattern: /^thinkingmachines\/inkling-2-small$/,
+    compat: {
+      supportsDeveloperRole: false,
+      supportsReasoningEffort: true,
+      requiresReasoningContentOnAssistantMessages: true,
+      maxTokensField: "max_tokens",
+    },
+  },
   // Hosted MiniMax accepts top-level effort and returns reasoning_content.
   // Keep the five documented levels verbatim; no verified disable mode.
   {

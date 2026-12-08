@@ -4,8 +4,11 @@ All notable changes to `pi-extension-nvidia-nim` are documented here.
 
 ## [Unreleased]
 
+## [1.23.0] - 2026-12-03
+
 ### Added
 
+- Register Thinking Machines' Inkling 2 Small after confirming hosted chat, streaming, image understanding, and a tool-call round trip. Pi passes through six accepted thinking levels from `minimal` to `max`. The [hosted probe notes](docs/chat-model-notes.md#inkling-2-small-2026-12-03) record the limits and request behavior.
 - Add a filterable capability table to `compare:pi` with exact Pi thinking levels, image operations, and recorded tool-calling evidence for both NVIDIA catalogs.
 
 ## [1.22.1] - 2026-11-30

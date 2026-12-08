@@ -49,7 +49,7 @@ try {
   assert.equal(calls.length, 8);
 
   // New model contracts go through the installed serializer and our hook:
-  // preserve MiniMax's xhigh, Mistral's low/medium/high, and Bolt's toggle.
+  // preserve each model's exact top-level efforts and Bolt's template toggle.
   for (const [id, level, expectedEffort, expectedKwargs] of [
     ...["low", "medium", "high", "xhigh", "max"].map(level =>
       ["minimaxai/minimax-m3.1-flash", level, level, undefined]),
@@ -59,6 +59,8 @@ try {
       ["stepfun-ai/step-5-preview", level, level, undefined]),
     ...["low", "medium", "high", "max"].map(level =>
       ["moonshotai/kimi-k3.1-pro", level, level, undefined]),
+    ...["minimal", "low", "medium", "high", "xhigh", "max"].map(level =>
+      ["thinkingmachines/inkling-2-small", level, level, undefined]),
     ["nvidia/nemotron-3.5-bolt-e4b", undefined, undefined, { enable_thinking: false, preserve_thinking: true }],
     ["nvidia/nemotron-3.5-bolt-e4b", "high", undefined, { enable_thinking: true, preserve_thinking: true }],
   ] as any[]) {
@@ -82,7 +84,7 @@ try {
     assert.equal(sent.messages[0].role, model.compat?.supportsDeveloperRole === false ? "system" : "developer");
     assert.equal(first.content.find((b: any) => b.type === "thinking")?.thinking, "Earlier thought.");
 
-    const useImage = id.startsWith("minimax") || id.startsWith("mistral") || id === "moonshotai/kimi-k3.1-pro";
+    const useImage = model.input.includes("image");
     const content = useImage
       ? [{ type: "text", text: "Describe" }, { type: "image", data: "AA==", mimeType: "image/png" }]
       : "Continue.";
@@ -102,6 +104,7 @@ try {
     ["nvidia/nemotron-3.5-bolt-e4b", 32768],
     ["mistralai/mistral-large-4-1t-a52b", 131072],
     ["moonshotai/kimi-k3.1-pro", 65536],
+    ["thinkingmachines/inkling-2-small", 131072],
   ] as const) {
     const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
     const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };

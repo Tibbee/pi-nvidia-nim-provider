@@ -196,6 +196,8 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
   // NVIDIA's API reference and the vendor card describe a 1M combined window.
   // Register the hosted configuration; no request above 262K has been tested.
   "mistralai/mistral-large-4-1t-a52b": { contextWindow: 262144, maxOutputTokens: 131072 },
+  // NVIDIA's hosted model card and API reference.
+  "thinkingmachines/inkling-2-small": { contextWindow: 1000000, maxOutputTokens: 131072 },
 };
 
 // Some cards publish max_tokens.maximum as the whole combined input+output
@@ -1058,6 +1060,18 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
     meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
     meta.supportsVision = true;
     meta.inputModalities = ["text", "image"];
+  }
+
+  // The hosted API also accepts minimal. It accepts none but still emits
+  // reasoning, so the Pi picker has no off mode.
+  if (modelId === "thinkingmachines/inkling-2-small") {
+    meta.thinkingFormat = "reasoning-effort";
+    meta.reasoningEffortValues = ["minimal", "low", "medium", "high", "xhigh", "max"];
+    meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
+    meta.supportsVision = true;
+    meta.inputModalities = ["text", "image"];
+    meta.supportsToolCalling = true;
+    meta.toolCallFormat = "openai";
   }
 
   // ── 2. Apply model-ID-based heuristics for fields still missing ──

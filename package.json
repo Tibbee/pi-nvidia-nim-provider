@@ -8,8 +8,10 @@
     "files": [
         "README.md",
         "CHANGELOG.md",
-        "IMAGE_GENERATION.md",
+        "docs/image-generation.md",
+        "docs/image-probe-history.md",
         "docs/chat-model-notes.md",
+        "docs/chat-probe-history.md",
         "LICENSE",
         "config/",
         "handlers/",

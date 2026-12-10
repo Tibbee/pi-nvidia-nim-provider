@@ -11,10 +11,10 @@ export interface ModelFamily {
 
 // Ordered specific → general; first match wins.
 export const MODEL_FAMILIES: ModelFamily[] = [
-  // Inkling accepts system messages, top-level effort, and reasoning replay.
+  // Both hosted Inkling 2 models accept top-level effort and reasoning replay.
   {
-    name: "inkling-2-small",
-    pattern: /^thinkingmachines\/inkling-2-small$/,
+    name: "inkling-2",
+    pattern: /^thinkingmachines\/inkling-2-(?:small|mini)$/,
     compat: {
       supportsDeveloperRole: false,
       supportsReasoningEffort: true,

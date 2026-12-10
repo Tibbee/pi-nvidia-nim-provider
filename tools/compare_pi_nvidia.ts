@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { getToolCallingVerification } from "../models/capabilities";
+import { NIM_DECIDER_MODEL } from "../models/classifier-models";
 import { getNimImageCapability, NIM_IMAGE_MODELS } from "../models/image-models";
 import { STATIC_MODELS } from "../models/registry";
 
@@ -20,7 +21,7 @@ type ToolCallingEvidence = (typeof TOOL_CALLING_EVIDENCE)[number];
 
 export interface ComparableModel {
   id: string;
-  type?: "chat" | "image";
+  type?: "chat" | "image" | "classifier";
   api?: string;
   provider?: string;
   baseUrl?: string;
@@ -91,7 +92,7 @@ interface ModelCapabilities {
   id: string;
   provider: string;
   catalog: Catalog;
-  type: "chat" | "image";
+  type: NonNullable<ComparableModel["type"]>;
   thinkingLevels: ThinkingLevel[];
   thinkingLevelMap?: ComparableModel["thinkingLevelMap"];
   imageCapabilities: ImageCapability[];
@@ -227,6 +228,13 @@ function hasDifferences(model: SharedModelComparison): boolean {
 }
 
 function describeCapabilities(model: ComparableModel, provider: string, catalog: Catalog): ModelCapabilities {
+  if (model.type === "classifier") {
+    return {
+      id: model.id, provider, catalog, type: "classifier", thinkingLevels: [],
+      imageCapabilities: model.input?.includes("image") ? ["vision"] : [],
+      toolCalling: null,
+    };
+  }
   if (model.type === "image") {
     const capability = catalog === "extension" ? getNimImageCapability(model.id) : undefined;
     const imageCapabilities: ImageCapability[] = [];
@@ -279,8 +287,8 @@ export function compareOfficialWithExtension(
 ): ProviderComparisonReport {
   const officialProviderId = options.officialProviderId ?? "nvidia";
   const extensionProviderId = options.extensionProviderId ?? "nvidia-nim";
-  const officialById = indexById(officialModels.filter((model) => model.type !== "image"));
-  const extensionById = indexById(extensionModels.filter((model) => model.type !== "image"));
+  const officialById = indexById(officialModels.filter((model) => (model.type ?? "chat") === "chat"));
+  const extensionById = indexById(extensionModels.filter((model) => (model.type ?? "chat") === "chat"));
   const officialIds = Array.from(officialById.keys()).sort();
   const extensionIds = Array.from(extensionById.keys()).sort();
   const sharedModelIds = officialIds.filter((id) => extensionById.has(id));
@@ -575,7 +583,7 @@ export async function runComparison(args = process.argv.slice(2)): Promise<Provi
   };
 
   const official = await loadOfficialProvider(providerSource);
-  const report = compareOfficialWithExtension(official.models, [...STATIC_MODELS, ...NIM_IMAGE_MODELS], {
+  const report = compareOfficialWithExtension(official.models, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, NIM_DECIDER_MODEL], {
     officialProviderId: official.providerId,
     officialProviderSource: providerSource,
     capabilityFilters,

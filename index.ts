@@ -10,7 +10,9 @@ import {
 import { applyCustomThinkingFormat, hasEnabledThinking } from "./handlers/thinking";
 import type { TransformResult } from "./handlers/thinking";
 import { NIM_IMAGE_TOOL } from "./handlers/image-tool";
+import { nimClassifiers } from "./lib/nim-classifiers";
 import { generateNimImages } from "./lib/nim-images";
+import { NIM_DECIDER_MODEL } from "./models/classifier-models";
 import {
   NIM_IMAGES_API,
   NIM_IMAGE_MODELS,
@@ -19,17 +21,16 @@ import {
 } from "./models/image-models";
 import { STATIC_MODELS, STATIC_MODEL_MAP, classifyThinkingFormat } from "./models/registry";
 
-// Mixed-operation catalog: chat models (implicit type "chat") plus explicit
-// image models. Anything that replaces the provider's live model list (a
-// future refreshModels path included) must rebuild this combined list — an
-// image-only or chat-only list would drop the other operation.
+// Refreshes must rebuild the combined chat, image, and classifier catalog.
 export type ProviderModelEntry =
   | (typeof STATIC_MODELS)[number]
-  | NimImageModelConfig;
+  | NimImageModelConfig
+  | typeof NIM_DECIDER_MODEL;
 
 export const PROVIDER_MODEL_CONFIGS: ProviderModelEntry[] = [
   ...STATIC_MODELS,
   ...NIM_IMAGE_MODELS,
+  NIM_DECIDER_MODEL,
 ];
 
 const NIM_DEBUG_LOG = join(homedir(), ".pi", "nim-debug.log");
@@ -170,6 +171,9 @@ export default async function (pi: ExtensionAPI) {
     // models override it per model with `api: NIM_IMAGES_API`.
     images: {
       [NIM_IMAGES_API]: { generateImages: generateNimImages },
+    },
+    classifiers: {
+      [NIM_DECIDER_MODEL.api]: nimClassifiers,
     },
   });
 

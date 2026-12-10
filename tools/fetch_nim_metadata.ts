@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
+import { NIM_DECIDER_MODEL } from "../models/classifier-models";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -198,6 +199,7 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
   "mistralai/mistral-large-4-1t-a52b": { contextWindow: 262144, maxOutputTokens: 131072 },
   // NVIDIA's hosted model card and API reference.
   "thinkingmachines/inkling-2-small": { contextWindow: 1000000, maxOutputTokens: 131072 },
+  "thinkingmachines/inkling-2-mini": { contextWindow: 1000000, maxOutputTokens: 131072 },
 };
 
 // Some cards publish max_tokens.maximum as the whole combined input+output
@@ -224,6 +226,8 @@ const MAX_OUTPUT_TOKEN_OVERRIDES: Record<string, number> = {
   // hosted context. The hosted route admitted 262,144 on 2026-10-30; use
   // 131,072 as the operating allowance so a request still has input room.
   "mistralai/mistral-large-4-1t-a52b": 131072,
+  // The hosted Mini endpoint admitted this allowance on a short request.
+  "thinkingmachines/inkling-2-mini": 131072,
 };
 
 const RETIRED_MODEL_IDS = new Set<string>([
@@ -1064,7 +1068,7 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
 
   // The hosted API also accepts minimal. It accepts none but still emits
   // reasoning, so the Pi picker has no off mode.
-  if (modelId === "thinkingmachines/inkling-2-small") {
+  if (/^thinkingmachines\/inkling-2-(?:small|mini)$/.test(modelId)) {
     meta.thinkingFormat = "reasoning-effort";
     meta.reasoningEffortValues = ["minimal", "low", "medium", "high", "xhigh", "max"];
     meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
@@ -1079,7 +1083,7 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
   // MiniMax's user-selected 1M trial documented alongside its source override.
   if (["nvidia/nemotron-3.5-super-vl-120b-a12b", "stepfun-ai/step-5-preview",
     "minimaxai/minimax-m3.1-flash", "nvidia/nemotron-3.5-bolt-e4b",
-    "mistralai/mistral-large-4-1t-a52b"].includes(modelId)) {
+    "mistralai/mistral-large-4-1t-a52b", "thinkingmachines/inkling-2-mini"].includes(modelId)) {
     meta.contextWindow = FALLBACK_LIMITS_MAP[modelId].contextWindow;
   }
   if (!meta.thinkingFormat) {
@@ -1169,6 +1173,9 @@ async function main() {
     let models: { id: string; owned_by: string }[];
 
     if (singleModel) {
+      if (singleModel === NIM_DECIDER_MODEL.id) {
+        throw new Error(`${singleModel} is registered separately as an NVIDIA NIM classifier.`);
+      }
       if (RETIRED_MODEL_IDS.has(singleModel)) {
         console.error(
           `Refusing to regenerate retired/ghost model '${singleModel}'. ` +
@@ -1240,6 +1247,7 @@ async function main() {
     const rawModels = await fetchModelIds(NVIDIA_API_KEY!);
     const modelMap = new Map<string, { id: string; owned_by: string }>();
     for (const m of rawModels) modelMap.set(m.id, m);
+    modelMap.delete(NIM_DECIDER_MODEL.id);
 
     // Retired and ghost IDs still appear in the catalog (and their /modelcard
     // pages keep answering 200), so a full refresh would silently resurrect

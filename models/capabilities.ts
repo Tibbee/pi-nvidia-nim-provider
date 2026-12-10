@@ -435,6 +435,11 @@ export const INKLING_2_SMALL_REASONING_CAPABILITY: ReasoningCapability = {
 };
 
 const CAPABILITIES = new Map<string, ReasoningCapability>([
+  // Mini independently passed the same hosted probes on 2026-12-10.
+  ["thinkingmachines/inkling-2-mini", {
+    ...INKLING_2_SMALL_REASONING_CAPABILITY,
+    modelId: "thinkingmachines/inkling-2-mini",
+  }],
   [INKLING_2_SMALL_REASONING_CAPABILITY.modelId, INKLING_2_SMALL_REASONING_CAPABILITY],
   [MISTRAL_LARGE_4_REASONING_CAPABILITY.modelId, MISTRAL_LARGE_4_REASONING_CAPABILITY],
   [MINIMAX_M31_FLASH_REASONING_CAPABILITY.modelId, MINIMAX_M31_FLASH_REASONING_CAPABILITY],

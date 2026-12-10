@@ -82,13 +82,25 @@ try {
     type: "bool" as const, instructions: "Is this a billing issue?",
     criteria: { true: "Billing", false: "Other" },
   };
-  for (const replacePayload of [false, true]) {
+  const updatedText = "Revised ticket: I was charged twice.";
+  const updatedState = { ticket: updatedText };
+  const payloadCases: Array<{
+    name: string;
+    edit: (payload: { state: unknown }) => unknown;
+    expectedState: string;
+  }> = [
+    { name: "no change", edit: () => undefined, expectedState: JSON.stringify(state) },
+    { name: "text replacement", edit: (payload) => ({ ...payload, state: updatedText }), expectedState: updatedText },
+    { name: "JSON replacement", edit: (payload) => ({ ...payload, state: updatedState }), expectedState: JSON.stringify(updatedState) },
+    { name: "JSON mutation", edit: (payload) => { payload.state = updatedState; }, expectedState: JSON.stringify(updatedState) },
+  ];
+  for (const { name, edit, expectedState } of payloadCases) {
     const result = await registry.classify(decider, { state, questions: { billing } }, {
       maxRetries: 0,
       async onPayload(payload: unknown) {
         assert.ok(payload && typeof payload === "object" && "state" in payload);
         assert.equal(payload.state, JSON.stringify(state));
-        return replacePayload ? { ...payload, state: "Revised ticket: I was charged twice." } : undefined;
+        return edit(payload);
       },
       async fetch(url: unknown, init?: RequestInit) {
         assert.equal(String(url), "https://integrate.api.nvidia.com/v1/systemone");
@@ -96,13 +108,13 @@ try {
         assert.equal(new Headers(init?.headers).get("authorization"), "Bearer dummy-test-key");
         assert.deepEqual(JSON.parse(String(init?.body)), {
           model: decider.id,
-          state: replacePayload ? "Revised ticket: I was charged twice." : JSON.stringify(state),
+          state: expectedState,
           questions: { billing: { ...billing, type: "noul" } },
         });
         return Response.json({ answers: { billing: { type: "noul", noul: 0.97 } }, usage: { input_tokens: 32 } });
       },
     });
-    assert.equal(result.stopReason, "stop", result.errorMessage);
+    assert.equal(result.stopReason, "stop", `${name}: ${result.errorMessage}`);
     assert.deepEqual(result.answers, { billing: { type: "bool", probability: 0.97 } });
     assert.equal(result.usage?.input, 32);
   }

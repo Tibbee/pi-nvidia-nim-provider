@@ -96,8 +96,9 @@ for (const id of ["thinkingmachines/inkling-2-small", "thinkingmachines/inkling-
 
 const deciderId = "perplexity-ai/pplx-decider-v1.3";
 const decider = PROVIDER_MODEL_CONFIGS.find((model) => model.id === deciderId);
-assert.equal(decider?.type, "classifier");
-assert.deepEqual(decider?.input, ["text"]);
+assert.ok(decider && "type" in decider);
+assert.equal(decider.type, "classifier");
+assert.deepEqual(decider.input, ["text"]);
 assert.equal(STATIC_MODEL_MAP.has(deciderId), false);
 assert.equal(STATIC_MODEL_MAP.size, 13);
 assert.equal(PROVIDER_MODEL_CONFIGS.length, 16, "13 chat models, two image models, and one classifier");

@@ -85,7 +85,7 @@ All six Pi efforts completed a short arithmetic prompt. `none` still returned se
 
 ## Perplexity Decider v1.3
 
-Decider uses NVIDIA's text-only `/v1/systemone` route. Pi's adapter maps `bool` to NVIDIA's `noul` and parses the probabilities and scores. Pass a JSON object as `state`. The extension serializes it to text when Pi builds the request. Agents can use it for tasks such as sorting support tickets.
+Decider uses NVIDIA's text-only `/v1/systemone` route. Pi's adapter maps `bool` to NVIDIA's `noul` and parses the probabilities and scores. Pass a JSON object as `state`. The extension serializes the final state to text, including changes made by a payload hook. Agents can use it for tasks such as sorting support tickets.
 
 ```js
 const model = await models.getModelOfType("classifier", "nvidia-nim", "perplexity-ai/pplx-decider-v1.3");

@@ -130,11 +130,11 @@ assert.equal(imageEntry.baseUrl, ENDPOINT);
 assert.deepEqual(imageEntry.input, ["text"]);
 assert.deepEqual(imageEntry.output, ["image"]);
 
-// The mixed-operation catalog keeps every chat model alongside the image model.
-assert.equal(config.models.length, STATIC_MODELS.length + NIM_IMAGE_MODELS.length);
+// The provider keeps every chat model alongside both non-chat operations.
+assert.equal(config.models.length, STATIC_MODELS.length + NIM_IMAGE_MODELS.length + 1);
 for (const chatModel of STATIC_MODELS) {
   const entry = (config.models as Array<any>).find(
-    (m) => m.id === chatModel.id && m.type !== "image",
+    (m) => m.id === chatModel.id && (m.type ?? "chat") === "chat",
   );
   assert.ok(entry, `chat model preserved: ${chatModel.id}`);
 }

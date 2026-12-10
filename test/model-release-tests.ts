@@ -80,20 +80,28 @@ assert.equal(kimiPro.reasoning, true);
 assert.equal(classifyThinkingFormat(kimiPro.id), "none", "K3.1 Pro must bypass the retired K3 thinking transform");
 assert.deepEqual(kimiPro.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: "max" });
 
-const inkling = STATIC_MODEL_MAP.get("thinkingmachines/inkling-2-small")!;
-assert.ok(inkling);
-assert.deepEqual(inkling.input, ["text", "image"]);
-assert.equal(inkling.contextWindow, 1000000);
-assert.equal(inkling.maxTokens, 131072);
-assert.equal(inkling.reasoning, true);
-assert.equal(inkling.compat?.supportsDeveloperRole, false);
-assert.equal(inkling.compat?.supportsReasoningEffort, true);
-assert.equal(inkling.compat?.requiresReasoningContentOnAssistantMessages, true);
-assert.deepEqual(inkling.thinkingLevelMap, { off: null, minimal: "minimal", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" });
-assert.equal(getReasoningCapability(inkling.id)?.semantics.canDisable, false);
+for (const id of ["thinkingmachines/inkling-2-small", "thinkingmachines/inkling-2-mini"]) {
+  const inkling = STATIC_MODEL_MAP.get(id);
+  assert.ok(inkling);
+  assert.deepEqual(inkling.input, ["text", "image"]);
+  assert.equal(inkling.contextWindow, 1000000);
+  assert.equal(inkling.maxTokens, 131072);
+  assert.equal(inkling.reasoning, true);
+  assert.equal(inkling.compat?.supportsDeveloperRole, false);
+  assert.equal(inkling.compat?.supportsReasoningEffort, true);
+  assert.equal(inkling.compat?.requiresReasoningContentOnAssistantMessages, true);
+  assert.deepEqual(inkling.thinkingLevelMap, { off: null, minimal: "minimal", low: "low", medium: "medium", high: "high", xhigh: "xhigh", max: "max" });
+  assert.equal(getReasoningCapability(id)?.semantics.canDisable, false);
+}
 
-assert.equal(STATIC_MODEL_MAP.size, 12);
-assert.equal(PROVIDER_MODEL_CONFIGS.length, 14, "both image models remain registered with the 12 chat models");
+const deciderId = "perplexity-ai/pplx-decider-v1.3";
+const decider = PROVIDER_MODEL_CONFIGS.find((model) => model.id === deciderId);
+assert.ok(decider && "type" in decider);
+assert.equal(decider.type, "classifier");
+assert.deepEqual(decider.input, ["text"]);
+assert.equal(STATIC_MODEL_MAP.has(deciderId), false);
+assert.equal(STATIC_MODEL_MAP.size, 13);
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 16, "13 chat models, two image models, and one classifier");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);

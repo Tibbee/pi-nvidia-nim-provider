@@ -61,6 +61,8 @@ try {
       ["moonshotai/kimi-k3.1-pro", level, level, undefined]),
     ...["minimal", "low", "medium", "high", "xhigh", "max"].map(level =>
       ["thinkingmachines/inkling-2-small", level, level, undefined]),
+    ...["minimal", "low", "medium", "high", "xhigh", "max"].map(level =>
+      ["thinkingmachines/inkling-2-mini", level, level, undefined]),
     ["nvidia/nemotron-3.5-bolt-e4b", undefined, undefined, { enable_thinking: false, preserve_thinking: true }],
     ["nvidia/nemotron-3.5-bolt-e4b", "high", undefined, { enable_thinking: true, preserve_thinking: true }],
   ] as any[]) {
@@ -105,6 +107,7 @@ try {
     ["mistralai/mistral-large-4-1t-a52b", 131072],
     ["moonshotai/kimi-k3.1-pro", 65536],
     ["thinkingmachines/inkling-2-small", 131072],
+    ["thinkingmachines/inkling-2-mini", 131072],
   ] as const) {
     const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
     const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };

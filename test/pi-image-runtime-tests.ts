@@ -5,9 +5,9 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import registerExtension from "../index";
 import { NIM_IMAGE_TOOL, runNimImageTool } from "../handlers/image-tool";
-import { DEFAULT_NIM_IMAGE_MODEL_ID } from "../models/image-models";
+import { generateNimImages } from "../lib/nim-images";
+import { DEFAULT_NIM_IMAGE_MODEL_ID, NIM_IMAGES_API } from "../models/image-models";
 import { JPEG_BYTES, PNG_BYTES, WEBP_BYTES } from "./fixtures/image-bytes";
 import { loadPixelDecoder } from "../tools/probe_nim_images";
 
@@ -42,21 +42,82 @@ try {
     authPath: join(dir, "auth.json"), modelsPath, modelsStorePath: join(dir, "catalog.json"),
     refreshOnCreate: false, allowModelNetwork: false,
   });
-  await registerExtension({
-    registerProvider: (name: string, config: any) => runtime.registerProvider(name, {
-      ...config, apiKey: "dummy-test-key", models: config.models.map((m: any) => m.type === "image"
-        ? { ...m, baseUrl: "https://model.example.test/images", headers: { "X-Model": "configured" } } : m),
-    }),
-    registerTool: () => {}, on: () => () => {},
-  } as never);
+  // Use Pi's loader for the System One adapter and the saved-image renderer.
+  const loader = new DefaultResourceLoader({
+    cwd: dir, agentDir: dir, settingsManager: SettingsManager.inMemory(), noExtensions: true,
+    additionalExtensionPaths: [fileURLToPath(new URL("../index.ts", import.meta.url))],
+  });
+  await loader.reload();
+  const loaded = loader.getExtensions();
+  assert.deepEqual(loaded.errors, []);
+  const registration = loaded.runtime.pendingProviderRegistrations.find(({ name }) => name === "nvidia-nim");
+  assert.ok(registration);
+  runtime.registerProvider(registration.name, {
+    ...registration.config,
+    apiKey: "dummy-test-key",
+    // The directly imported image tool shares its artifact metadata with this module instance.
+    images: { [NIM_IMAGES_API]: { generateImages: generateNimImages } },
+    models: registration.config.models?.map((model) => model.type === "image"
+      ? { ...model, baseUrl: "https://model.example.test/images", headers: { "X-Model": "configured" } } : model),
+  });
   const registry = new ModelRegistry(runtime);
   const painter = registry.getModelOfType("image", "nvidia-nim", DEFAULT_NIM_IMAGE_MODEL_ID);
   assert.ok(painter);
   assert.equal(painter.baseUrl, "https://model.example.test/images");
   assert.equal(registry.getModelsOfType("image", "nvidia-nim").length, 2);
-  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 12);
+  assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 13);
+  const classifiers = registry.getModelsOfType("classifier", "nvidia-nim");
+  assert.equal(classifiers.length, 1);
+  const [decider] = classifiers;
+  assert.ok(decider);
+  assert.equal(decider.id, "perplexity-ai/pplx-decider-v1.3");
+  assert.equal(decider.api, "typesafe-system-one");
+  assert.deepEqual(decider.input, ["text"]);
+  assert.equal(registry.getModelOfType("chat", "nvidia-nim", decider.id), undefined);
   assert.ok(registry.getModelOfType("chat", "nvidia-nim", "moonshotai/kimi-k3.1-pro"));
   assert.ok(registry.getModelOfType("chat", "nvidia-nim", "thinkingmachines/inkling-2-small"));
+
+  const state = { ticket: "I was charged twice.", account: { plan: "test" } };
+  const billing = {
+    type: "bool" as const, instructions: "Is this a billing issue?",
+    criteria: { true: "Billing", false: "Other" },
+  };
+  const updatedText = "Revised ticket: I was charged twice.";
+  const updatedState = { ticket: updatedText };
+  const payloadCases: Array<{
+    name: string;
+    edit: (payload: { state: unknown }) => unknown;
+    expectedState: string;
+  }> = [
+    { name: "no change", edit: () => undefined, expectedState: JSON.stringify(state) },
+    { name: "text replacement", edit: (payload) => ({ ...payload, state: updatedText }), expectedState: updatedText },
+    { name: "JSON replacement", edit: (payload) => ({ ...payload, state: updatedState }), expectedState: JSON.stringify(updatedState) },
+    { name: "JSON mutation", edit: (payload) => { payload.state = updatedState; }, expectedState: JSON.stringify(updatedState) },
+  ];
+  for (const { name, edit, expectedState } of payloadCases) {
+    const result = await registry.classify(decider, { state, questions: { billing } }, {
+      maxRetries: 0,
+      async onPayload(payload: unknown) {
+        assert.ok(payload && typeof payload === "object" && "state" in payload);
+        assert.equal(payload.state, JSON.stringify(state));
+        return edit(payload);
+      },
+      async fetch(url: unknown, init?: RequestInit) {
+        assert.equal(String(url), "https://integrate.api.nvidia.com/v1/systemone");
+        assert.equal(init?.method, "POST");
+        assert.equal(new Headers(init?.headers).get("authorization"), "Bearer dummy-test-key");
+        assert.deepEqual(JSON.parse(String(init?.body)), {
+          model: decider.id,
+          state: expectedState,
+          questions: { billing: { ...billing, type: "noul" } },
+        });
+        return Response.json({ answers: { billing: { type: "noul", noul: 0.97 } }, usage: { input_tokens: 32 } });
+      },
+    });
+    assert.equal(result.stopReason, "stop", `${name}: ${result.errorMessage}`);
+    assert.deepEqual(result.answers, { billing: { type: "bool", probability: 0.97 } });
+    assert.equal(result.usage?.input, 32);
+  }
 
   // Exercise Pi's actual argument validator, not just the tool execute function.
   const validate = (args: unknown) => ai.validateToolArguments(NIM_IMAGE_TOOL, {
@@ -116,14 +177,6 @@ try {
   assert.equal("aspect_ratio" in call.payload, false);
   assert.equal(structured.operation, "generate");
 
-  // Load the entry renderer through Pi so its TUI dependency resolves exactly as it does in a session.
-  const loader = new DefaultResourceLoader({
-    cwd: dir, agentDir: dir, settingsManager: SettingsManager.inMemory(), noExtensions: true,
-    additionalExtensionPaths: [fileURLToPath(new URL("../index.ts", import.meta.url))],
-  });
-  await loader.reload();
-  const loaded = loader.getExtensions();
-  assert.deepEqual(loaded.errors, []);
   const extension = loaded.extensions[0];
   const entryType = "nvidia-nim-saved-images";
   const renderer = extension.entryRenderers.get(entryType)!;
@@ -213,7 +266,7 @@ try {
     assert.match(tooLarge.errorMessage!, /1062400/);
   }
   assert.equal(calls.length, beforeLayoutRejections, "bad layouts and combined area never dispatch");
-  console.log("Pi image runtime integration tests passed");
+  console.log("Pi image and classifier runtime integration tests passed");
 } finally {
   globalThis.fetch = originalFetch;
   rmSync(dir, { recursive: true, force: true });

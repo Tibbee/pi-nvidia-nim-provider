@@ -31,6 +31,7 @@ The extension adds NIM-specific request fields and reasoning replay. Pi's built-
 | Model | Reasoning control | Request | Response | Streaming | Tools |
 |-------|-------------------|---------|----------|-----------|-------|
 | Inkling 2 Small | minimal / low / medium / high / xhigh / max | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-12-03 | automatic call and round trip probe-passed 2026-12-03 |
+| Inkling 2 Mini | minimal / low / medium / high / xhigh / max | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-12-10 | automatic call and round trip probe-passed 2026-12-10 |
 | Kimi K3.1 Pro | low / medium / high / max | top-level `reasoning_effort` | `reasoning_content` replay supported by schema | documented | documented |
 | Mistral Large 4 | low / medium / high; always-on, no off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-10-30 | round trip probe-passed 2026-10-30 |
 | MiniMax M3.1 Flash | low / medium / high / xhigh / max; no advertised off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content` (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
@@ -77,6 +78,32 @@ At temperature zero, `minimal` and `low` solved a counting problem within 4,096 
 
 [NVIDIA model card](https://build.nvidia.com/thinkingmachines/inkling-2-small/modelcard) ·
 [NVIDIA API reference](https://build.nvidia.com/thinkingmachines/inkling-2-small/apireference)
+
+## Inkling 2 Mini (2026-12-10)
+
+All six Pi efforts completed a short arithmetic prompt. `none` still returned separate reasoning, so Pi hides `off`. The hosted route streamed reasoning and text, identified both colors in a synthetic PNG, and completed an automatic tool call and tool-result turn with reasoning replay. NVIDIA lists a 1M-token context. A short request at `max_tokens: 131072` succeeded. [NVIDIA model card](https://build.nvidia.com/thinkingmachines/inkling-2-mini/modelcard)
+
+## Perplexity Decider v1.3
+
+Decider uses NVIDIA's text-only `/v1/systemone` route. Pi's adapter maps `bool` to NVIDIA's `noul` and parses the probabilities and scores. Pass a JSON object as `state`. The extension serializes the final state to text, including changes made by a payload hook. Agents can use it for tasks such as sorting support tickets.
+
+```js
+const model = await models.getModelOfType("classifier", "nvidia-nim", "perplexity-ai/pplx-decider-v1.3");
+const result = await models.classify(model, {
+  state: { ticket: "Checkout charges sales tax twice." },
+  questions: {
+    category: {
+      type: "choice",
+      instructions: "Choose the ticket category.",
+      criteria: { billing: "Money or charges", interface: "Design or usability" },
+    },
+  },
+});
+if (result.stopReason !== "stop") return result.errorMessage;
+return result.answers.category;
+```
+
+[NVIDIA API reference](https://build.nvidia.com/perplexity-ai/pplx-decider-v1-3/apireference)
 
 ## Hosted retirement audit 2026-11-30
 

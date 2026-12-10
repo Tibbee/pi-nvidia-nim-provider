@@ -5,6 +5,7 @@ import {
   type ComparableModel,
 } from "../tools/compare_pi_nvidia";
 import { DEFAULT_NIM_IMAGE_MODEL_ID, NIM_IMAGE_MODELS } from "../models/image-models";
+import { NIM_DECIDER_MODEL } from "../models/classifier-models";
 import { STATIC_MODELS } from "../models/registry";
 
 const officialModels: ComparableModel[] = [
@@ -127,11 +128,11 @@ assert.equal(Object.keys(keyOrderReport.sharedModels[0]!.parameterDifferences).l
 assert.match(comparisonToMarkdown(report), /vendor\/shared-model/);
 assert.match(comparisonToMarkdown(report), /Official-only models/);
 
-const capabilityReport = compareOfficialWithExtension(officialModels, [...STATIC_MODELS, ...NIM_IMAGE_MODELS]);
+const capabilityReport = compareOfficialWithExtension(officialModels, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, NIM_DECIDER_MODEL]);
 const rows = capabilityReport.capabilities.rows;
 const rowFor = (id: string) => rows.find((row) => row.id === id)!;
 assert.equal(capabilityReport.counts.extension, STATIC_MODELS.length, "existing counts remain chat-only");
-assert.equal(rows.length, officialModels.length + STATIC_MODELS.length + NIM_IMAGE_MODELS.length);
+assert.equal(rows.length, officialModels.length + STATIC_MODELS.length + NIM_IMAGE_MODELS.length + 1);
 assert.deepEqual(rowFor("vendor/shared-model").thinkingLevels, ["off", "minimal", "low", "medium", "high"]);
 assert.deepEqual(rowFor("vendor/official-only").thinkingLevels, ["off"]);
 const glm = rowFor("z-ai/glm-5.3-flash");
@@ -144,6 +145,15 @@ const inkling = rowFor("thinkingmachines/inkling-2-small");
 assert.deepEqual(inkling.thinkingLevels, ["minimal", "low", "medium", "high", "xhigh", "max"]);
 assert.deepEqual(inkling.imageCapabilities, ["vision"]);
 assert.equal(inkling.toolCalling, "probe-verified");
+const mini = rowFor("thinkingmachines/inkling-2-mini");
+assert.deepEqual(mini.thinkingLevels, inkling.thinkingLevels);
+assert.deepEqual(mini.imageCapabilities, ["vision"]);
+assert.equal(mini.toolCalling, "probe-verified");
+const decider = rowFor(NIM_DECIDER_MODEL.id);
+assert.equal(decider.type, "classifier");
+assert.deepEqual(decider.thinkingLevels, []);
+assert.deepEqual(decider.imageCapabilities, []);
+assert.equal(decider.toolCalling, null);
 assert.equal(rowFor("poolside/laguna-xs-2.1").toolCalling, "unknown");
 const flux3 = rowFor(DEFAULT_NIM_IMAGE_MODEL_ID);
 assert.deepEqual(flux3.thinkingLevels, []);

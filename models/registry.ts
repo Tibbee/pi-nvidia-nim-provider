@@ -2,6 +2,7 @@
 import type { NimModelConfig, NimModelCompat } from "./types";
 import metadataJson from "./metadata.json";
 import { applyFamilyCompat, classifyThinkingFormat } from "../config/model-families";
+import { NIM_DECIDER_MODEL } from "./classifier-models";
 
 interface MetadataEntry {
   id: string;
@@ -118,6 +119,7 @@ function makeDisplayName(id: string): string {
 function isLLMModel(entry: MetadataEntry): boolean {
   const id = entry.id.toLowerCase();
   return (
+    id !== NIM_DECIDER_MODEL.id &&
     !/embed|rerank|asr|tts|whisper|parakeet|conformer|transcribe|voice/i.test(id) &&
     !/^baai\/bge(?:-|$)/i.test(id) &&
     !/guard|safety|jailbreak|pii|content-safety/i.test(id) &&

@@ -4,6 +4,13 @@ All notable changes to `pi-extension-nvidia-nim` are documented here.
 
 ## [Unreleased]
 
+## [1.24.0] - 2026-12-10
+
+### Added
+
+- Register Inkling 2 Mini for chat, with six verified thinking levels, image input, and tool calling.
+- Register Perplexity Decider v1.3 as a text-only decision model for Pi codemode and extension callers. It supports yes/no questions, choices, and scores through Pi's System One adapter.
+
 ## [1.23.0] - 2026-12-03
 
 ### Added

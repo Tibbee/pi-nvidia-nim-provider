@@ -56,20 +56,13 @@ assert.equal(bolt.compat?.supportsDeveloperRole, true);
 assert.deepEqual(bolt.thinkingLevelMap, { off: "none", minimal: null, low: null, medium: null, high: "high", xhigh: null, max: null });
 assert.equal(getReasoningCapability(bolt.id)?.semantics.canDisable, true);
 
-const mistralLarge4 = STATIC_MODEL_MAP.get("mistralai/mistral-large-4-1t-a52b")!;
-assert.ok(mistralLarge4);
-assert.equal(mistralLarge4.contextWindow, 262144, "hosted card context wins over the reference's 1M");
-assert.equal(mistralLarge4.maxTokens, 131072);
-assert.deepEqual(mistralLarge4.input, ["text", "image"]);
-assert.equal(mistralLarge4.reasoning, true);
-assert.equal(mistralLarge4.reasoningBudget, undefined);
-assert.equal(findFamily(mistralLarge4.id)?.name, "mistral-large-4");
-assert.equal(mistralLarge4.compat?.supportsReasoningEffort, true);
-assert.equal(mistralLarge4.compat?.requiresReasoningContentOnAssistantMessages, true);
-assert.equal(mistralLarge4.compat?.requiresThinkingAsText, undefined);
-assert.deepEqual(mistralLarge4.thinkingLevelMap, { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null });
-assert.deepEqual(getReasoningCapability(mistralLarge4.id)?.semantics.acceptedEfforts, ["low", "medium", "high"]);
-assert.equal(getReasoningCapability(mistralLarge4.id)?.semantics.canDisable, false);
+const qwen = STATIC_MODEL_MAP.get("qwen/qwen4-35b-a3b")!;
+assert.equal(qwen.contextWindow, 1048576);
+assert.equal(qwen.maxTokens, 131072);
+assert.deepEqual(qwen.input, ["text", "image"]);
+assert.equal(qwen.reasoning, true);
+assert.equal(findFamily(qwen.id)?.name, "qwen4");
+assert.deepEqual(qwen.thinkingLevelMap, { off: "none", minimal: null, low: "low", medium: null, high: "high", xhigh: "xhigh", max: null });
 
 const kimiPro = STATIC_MODEL_MAP.get("moonshotai/kimi-k3.1-pro")!;
 assert.ok(kimiPro);
@@ -94,14 +87,15 @@ for (const id of ["thinkingmachines/inkling-2-small", "thinkingmachines/inkling-
   assert.equal(getReasoningCapability(id)?.semantics.canDisable, false);
 }
 
-const deciderId = "perplexity-ai/pplx-decider-v1.3";
-const decider = PROVIDER_MODEL_CONFIGS.find((model) => model.id === deciderId);
-assert.ok(decider && "type" in decider);
-assert.equal(decider.type, "classifier");
-assert.deepEqual(decider.input, ["text"]);
-assert.equal(STATIC_MODEL_MAP.has(deciderId), false);
+for (const deciderId of ["perplexity-ai/pplx-decider-v1.3", "nvidia/nemotron-3.5-decision-8b"]) {
+  const decider = PROVIDER_MODEL_CONFIGS.find((model) => model.id === deciderId);
+  assert.ok(decider && "type" in decider);
+  assert.equal(decider.type, "classifier");
+  assert.deepEqual(decider.input, ["text"]);
+  assert.equal(STATIC_MODEL_MAP.has(deciderId), false);
+}
 assert.equal(STATIC_MODEL_MAP.size, 13);
-assert.equal(PROVIDER_MODEL_CONFIGS.length, 16, "13 chat models, two image models, and one classifier");
+assert.equal(PROVIDER_MODEL_CONFIGS.length, 17, "13 chat models, two image models, and two classifiers");
 
 const vl = STATIC_MODEL_MAP.get("nvidia/nemotron-3.5-super-vl-120b-a12b")!;
 assert.ok(vl);

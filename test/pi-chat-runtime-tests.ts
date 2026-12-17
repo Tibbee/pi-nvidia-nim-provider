@@ -53,8 +53,9 @@ try {
   for (const [id, level, expectedEffort, expectedKwargs] of [
     ...["low", "medium", "high", "xhigh", "max"].map(level =>
       ["minimaxai/minimax-m3.1-flash", level, level, undefined]),
-    ...["low", "medium", "high"].map(level =>
-      ["mistralai/mistral-large-4-1t-a52b", level, level, undefined]),
+    ["qwen/qwen4-35b-a3b", undefined, "none", undefined],
+    ...["low", "high", "xhigh"].map(level =>
+      ["qwen/qwen4-35b-a3b", level, level, undefined]),
     ...["low", "medium", "high"].map(level =>
       ["stepfun-ai/step-5-preview", level, level, undefined]),
     ...["low", "medium", "high", "max"].map(level =>
@@ -104,14 +105,14 @@ try {
     ["poolside/laguna-xs-2.1", 16384],
     ["minimaxai/minimax-m3.1-flash", 65536],
     ["nvidia/nemotron-3.5-bolt-e4b", 32768],
-    ["mistralai/mistral-large-4-1t-a52b", 131072],
+    ["qwen/qwen4-35b-a3b", 131072],
     ["moonshotai/kimi-k3.1-pro", 65536],
     ["thinkingmachines/inkling-2-small", 131072],
     ["thinkingmachines/inkling-2-mini", 131072],
   ] as const) {
     const model = { ...STATIC_MODEL_MAP.get(id)!, provider: "nvidia-nim", api: "openai-completions", baseUrl: "https://integrate.api.nvidia.com/v1" };
     const context = { messages: [{ role: "user" as const, content: "Reply OK.", timestamp: 1 }] };
-    const options = { apiKey: "dummy-test-key", reasoning: id.startsWith("stepfun") || id.startsWith("mistral") ? "high" as const : undefined,
+    const options = { apiKey: "dummy-test-key", reasoning: id.startsWith("stepfun") || id.startsWith("qwen") ? "high" as const : undefined,
       onPayload: (payload: any) => handleBeforeProviderRequest({ payload }, { model: model as never }) ?? payload };
     const generated = await ai.completeSimple(model, context, options);
     assert.equal(generated.stopReason, "stop", generated.errorMessage);

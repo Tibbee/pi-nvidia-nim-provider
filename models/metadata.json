@@ -86,28 +86,6 @@
     "thinkingFormat": "reasoning-effort"
   },
   {
-    "id": "mistralai/mistral-large-4-1t-a52b",
-    "maxOutputTokens": 131072,
-    "supportsVision": true,
-    "supportsReasoning": true,
-    "reasoningEffortValues": [
-      "low",
-      "medium",
-      "high"
-    ],
-    "thinkingLevelMap": {
-      "off": null,
-      "minimal": null,
-      "low": "low",
-      "medium": "medium",
-      "high": "high",
-      "xhigh": null,
-      "max": null
-    },
-    "contextWindow": 262144,
-    "thinkingFormat": "reasoning-effort"
-  },
-  {
     "id": "moonshotai/kimi-k3.1-pro",
     "maxOutputTokens": 65536,
     "supportsVision": true,
@@ -366,6 +344,29 @@
     "contextWindow": 262144,
     "thinkingFormat": "qwen-chat-template",
     "supportsVision": false
+  },
+  {
+    "id": "qwen/qwen4-35b-a3b",
+    "maxOutputTokens": 131072,
+    "supportsVision": true,
+    "supportsReasoning": true,
+    "thinkingFormat": "reasoning-effort",
+    "reasoningEffortValues": [
+      "none",
+      "low",
+      "high",
+      "xhigh"
+    ],
+    "thinkingLevelMap": {
+      "off": "none",
+      "minimal": null,
+      "low": "low",
+      "medium": null,
+      "high": "high",
+      "xhigh": "xhigh",
+      "max": null
+    },
+    "contextWindow": 1048576
   },
   {
     "id": "snowflake/arctic-embed-l",

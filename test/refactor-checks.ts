@@ -15,7 +15,7 @@ import {
   GLM_53_REASONING_CAPABILITY,
   KIMI_K3_REASONING_CAPABILITY,
   LAGUNA_XS_21_REASONING_CAPABILITY,
-  MISTRAL_LARGE_4_REASONING_CAPABILITY,
+  QWEN4_REASONING_CAPABILITY,
   MUSE_GLIMMER_30B_REASONING_CAPABILITY,
   getReasoningCapability,
 } from "../models/capabilities";
@@ -186,34 +186,8 @@ assert.equal(STATIC_MODEL_MAP.has("z-ai/glm-5.3"), false);
 assert.deepEqual(STATIC_MODEL_MAP.get("z-ai/glm-5.3-flash")?.input, ["text", "image"]);
 assert.equal(classifyThinkingFormat("z-ai/glm-5.3"), "none");
 
-// Mistral Large 4 uses top-level reasoning_effort and separate
-// reasoning_content. Its dedicated family must win before the legacy Mistral
-// rule so thinking is not replayed as text, and no custom transform applies.
-const mistralLarge4 = STATIC_MODEL_MAP.get("mistralai/mistral-large-4-1t-a52b");
-assert.ok(mistralLarge4);
-assert.equal(mistralLarge4.reasoning, true);
-assert.deepEqual(mistralLarge4.input, ["text", "image"]);
-assert.equal(mistralLarge4.contextWindow, 262144);
-assert.equal(mistralLarge4.maxTokens, 131072);
-assert.equal(classifyThinkingFormat(mistralLarge4.id), "none");
-assert.equal(mistralLarge4.compat?.supportsReasoningEffort, true);
-assert.equal(mistralLarge4.compat?.requiresReasoningContentOnAssistantMessages, true);
-assert.equal(mistralLarge4.compat?.requiresThinkingAsText, undefined);
-assert.deepEqual(mistralLarge4.thinkingLevelMap, {
-  off: null,
-  minimal: null,
-  low: "low",
-  medium: "medium",
-  high: "high",
-  xhigh: null,
-  max: null,
-});
-assert.equal(getReasoningCapability(mistralLarge4.id), MISTRAL_LARGE_4_REASONING_CAPABILITY);
-assert.equal(MISTRAL_LARGE_4_REASONING_CAPABILITY.semantics.canDisable, false);
-assert.deepEqual(MISTRAL_LARGE_4_REASONING_CAPABILITY.semantics.acceptedEfforts, ["low", "medium", "high"]);
-assert.equal(MISTRAL_LARGE_4_REASONING_CAPABILITY.nimTransport.requestEncoding, "reasoning-effort");
-assert.equal(MISTRAL_LARGE_4_REASONING_CAPABILITY.verification.streaming, "probe-passed");
-assert.equal(MISTRAL_LARGE_4_REASONING_CAPABILITY.verification.tools, "probe-passed");
+assert.equal(STATIC_MODEL_MAP.has("mistralai/mistral-large-4-1t-a52b"), false);
+assert.equal(getReasoningCapability("qwen/qwen4-35b-a3b"), QWEN4_REASONING_CAPABILITY);
 
 // A metadata-provided ladder must not change how other reasoning-effort models
 // are presented: gpt-oss keeps its intentional minimal -> low alias.

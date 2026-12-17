@@ -1,3 +1,4 @@
+import { NIM_CLASSIFIER_MODELS } from "../models/classifier-models";
 // Mocked tests for native image generation and the advanced image tool.
 // No live requests: fetch is injected or stubbed, and no credentials are read.
 import assert from "node:assert/strict";
@@ -131,7 +132,7 @@ assert.deepEqual(imageEntry.input, ["text"]);
 assert.deepEqual(imageEntry.output, ["image"]);
 
 // The provider keeps every chat model alongside both non-chat operations.
-assert.equal(config.models.length, STATIC_MODELS.length + NIM_IMAGE_MODELS.length + 1);
+assert.equal(config.models.length, STATIC_MODELS.length + NIM_IMAGE_MODELS.length + NIM_CLASSIFIER_MODELS.length);
 for (const chatModel of STATIC_MODELS) {
   const entry = (config.models as Array<any>).find(
     (m) => m.id === chatModel.id && (m.type ?? "chat") === "chat",

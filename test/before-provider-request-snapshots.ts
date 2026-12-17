@@ -38,17 +38,17 @@ const cases = [
     payload: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
     expected: { model: "minimaxai/minimax-m3.1-flash", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 65536 },
   })),
-  ...["low", "medium", "high"].map(effort => ({
-    name: `Mistral Large 4 preserves top-level ${effort}`,
+  ...["none", "low", "high", "xhigh"].map(effort => ({
+    name: `Qwen4 preserves top-level ${effort}`,
     provider: "nvidia-nim",
-    payload: { model: "mistralai/mistral-large-4-1t-a52b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
-    expected: { model: "mistralai/mistral-large-4-1t-a52b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
+    payload: { model: "qwen/qwen4-35b-a3b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "qwen/qwen4-35b-a3b", reasoning_effort: effort, messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
   })),
   {
-    name: "Mistral Large 4 without an effort only backfills max_tokens",
+    name: "Qwen4 without an effort only backfills max_tokens",
     provider: "nvidia-nim",
-    payload: { model: "mistralai/mistral-large-4-1t-a52b", messages: [{ role: "user", content: "hello" }] },
-    expected: { model: "mistralai/mistral-large-4-1t-a52b", messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
+    payload: { model: "qwen/qwen4-35b-a3b", messages: [{ role: "user", content: "hello" }] },
+    expected: { model: "qwen/qwen4-35b-a3b", messages: [{ role: "user", content: "hello" }], max_tokens: 131072 },
   },
   ...[false, true].map(enabled => ({
     name: `Bolt keeps native thinking ${enabled} and has no inherited reasoning budget`,

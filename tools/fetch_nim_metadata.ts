@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import { NIM_DECIDER_MODEL } from "../models/classifier-models";
+import { NIM_CLASSIFIER_MODELS } from "../models/classifier-models";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -193,10 +193,7 @@ const FALLBACK_LIMITS_MAP: Record<string, { contextWindow?: number; maxOutputTok
   // DeepSeek V4.1-Flash's card publishes the full 1,048,576-token combined
   // window (matching the API reference) and a 262,144-token max_tokens default.
   "deepseek-ai/deepseek-v4.1-flash": { contextWindow: 1048576, maxOutputTokens: 262144 },
-  // Mistral Large 4's hosted card reports a 262,144-token context, although
-  // NVIDIA's API reference and the vendor card describe a 1M combined window.
-  // Register the hosted configuration; no request above 262K has been tested.
-  "mistralai/mistral-large-4-1t-a52b": { contextWindow: 262144, maxOutputTokens: 131072 },
+  "qwen/qwen4-35b-a3b": { contextWindow: 1048576, maxOutputTokens: 131072 },
   // NVIDIA's hosted model card and API reference.
   "thinkingmachines/inkling-2-small": { contextWindow: 1000000, maxOutputTokens: 131072 },
   "thinkingmachines/inkling-2-mini": { contextWindow: 1000000, maxOutputTokens: 131072 },
@@ -222,15 +219,14 @@ const MAX_OUTPUT_TOKEN_OVERRIDES: Record<string, number> = {
   // independently fits each request to its remaining context.
   "stepfun-ai/step-5-preview": 131072,
   "deepseek-ai/deepseek-v4.1-flash": 262144,
-  // Mistral Large 4's published 262,144 max_tokens ceiling equals its whole
-  // hosted context. The hosted route admitted 262,144 on 2026-10-30; use
-  // 131,072 as the operating allowance so a request still has input room.
-  "mistralai/mistral-large-4-1t-a52b": 131072,
+  // Operating allowance accepted by the hosted endpoint on 2026-12-17.
+  "qwen/qwen4-35b-a3b": 131072,
   // The hosted Mini endpoint admitted this allowance on a short request.
   "thinkingmachines/inkling-2-mini": 131072,
 };
 
 const RETIRED_MODEL_IDS = new Set<string>([
+  "mistralai/mistral-large-4-1t-a52b", // HTTP 410 twice, EOL 2026-12-15T09:00:00Z
   // Confirmed twice by explicit hosted HTTP 410 end-of-life notices on 2026-11-30.
   // Effective dates and the complete sweep are recorded in docs/chat-model-notes.md.
   "deepseek-ai/deepseek-v4.1-flash",
@@ -720,7 +716,7 @@ function buildExactThinkingLevelMap(
 
 function detectThinkingFormat(modelId: string, _text?: string): string | undefined {
   if (modelId === "minimaxai/minimax-m3.1-flash") return "reasoning-effort";
-  if (modelId === "mistralai/mistral-large-4-1t-a52b") return "reasoning-effort";
+  if (modelId === "qwen/qwen4-35b-a3b") return "reasoning-effort";
   if (modelId === "nvidia/nemotron-3.5-bolt-e4b") return "qwen-chat-template";
   if (modelId === "stepfun-ai/step-5-preview") return "reasoning-effort";
   if (modelId === "nvidia/nemotron-3.5-super-vl-120b-a12b") return "nemotron-3-super-effort";
@@ -1036,15 +1032,17 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
     meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
   }
 
-  // Mistral Large 4 documents low/medium/high with high as the default. The
-  // hosted schema advertises only none/high, so probes are the authority:
-  // low/medium/high returned HTTP 200 with separate reasoning_content on
-  // 2026-10-30, while none and max returned HTTP 400. No off mode exists.
-  if (modelId === "mistralai/mistral-large-4-1t-a52b") {
-    meta.reasoningEffortValues = ["low", "medium", "high"];
+  // The gateway enum includes rejected values. Only expose verified Pi levels.
+  if (modelId === "qwen/qwen4-35b-a3b") {
+    // The sample's boolean toggle would compete with Pi's reasoning_effort.
+    delete meta.exampleRequestExtra;
+    meta.thinkingFormat = "reasoning-effort";
+    meta.reasoningEffortValues = ["none", "low", "high", "xhigh"];
     meta.thinkingLevelMap = buildExactThinkingLevelMap(meta.reasoningEffortValues);
     meta.supportsVision = true;
     meta.inputModalities = ["text", "image"];
+    meta.supportsToolCalling = true;
+    meta.toolCallFormat = "openai";
   }
 
   // NVIDIA documents a 65,536-token max_tokens ceiling, and the ladder is
@@ -1083,7 +1081,7 @@ async function fetchModelData(modelId: string, owned_by: string): Promise<ModelM
   // MiniMax's user-selected 1M trial documented alongside its source override.
   if (["nvidia/nemotron-3.5-super-vl-120b-a12b", "stepfun-ai/step-5-preview",
     "minimaxai/minimax-m3.1-flash", "nvidia/nemotron-3.5-bolt-e4b",
-    "mistralai/mistral-large-4-1t-a52b", "thinkingmachines/inkling-2-mini"].includes(modelId)) {
+    "qwen/qwen4-35b-a3b", "thinkingmachines/inkling-2-mini"].includes(modelId)) {
     meta.contextWindow = FALLBACK_LIMITS_MAP[modelId].contextWindow;
   }
   if (!meta.thinkingFormat) {
@@ -1173,7 +1171,7 @@ async function main() {
     let models: { id: string; owned_by: string }[];
 
     if (singleModel) {
-      if (singleModel === NIM_DECIDER_MODEL.id) {
+      if (NIM_CLASSIFIER_MODELS.some(model => model.id === singleModel)) {
         throw new Error(`${singleModel} is registered separately as an NVIDIA NIM classifier.`);
       }
       if (RETIRED_MODEL_IDS.has(singleModel)) {
@@ -1247,7 +1245,7 @@ async function main() {
     const rawModels = await fetchModelIds(NVIDIA_API_KEY!);
     const modelMap = new Map<string, { id: string; owned_by: string }>();
     for (const m of rawModels) modelMap.set(m.id, m);
-    modelMap.delete(NIM_DECIDER_MODEL.id);
+    for (const model of NIM_CLASSIFIER_MODELS) modelMap.delete(model.id);
 
     // Retired and ghost IDs still appear in the catalog (and their /modelcard
     // pages keep answering 200), so a full refresh would silently resurrect

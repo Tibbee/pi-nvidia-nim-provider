@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { getToolCallingVerification } from "../models/capabilities";
-import { NIM_DECIDER_MODEL } from "../models/classifier-models";
+import { NIM_CLASSIFIER_MODELS } from "../models/classifier-models";
 import { getNimImageCapability, NIM_IMAGE_MODELS } from "../models/image-models";
 import { STATIC_MODELS } from "../models/registry";
 
@@ -583,7 +583,7 @@ export async function runComparison(args = process.argv.slice(2)): Promise<Provi
   };
 
   const official = await loadOfficialProvider(providerSource);
-  const report = compareOfficialWithExtension(official.models, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, NIM_DECIDER_MODEL], {
+  const report = compareOfficialWithExtension(official.models, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, ...NIM_CLASSIFIER_MODELS], {
     officialProviderId: official.providerId,
     officialProviderSource: providerSource,
     capabilityFilters,

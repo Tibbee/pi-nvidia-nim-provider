@@ -12,7 +12,7 @@ import type { TransformResult } from "./handlers/thinking";
 import { NIM_IMAGE_TOOL } from "./handlers/image-tool";
 import { nimClassifiers } from "./lib/nim-classifiers";
 import { generateNimImages } from "./lib/nim-images";
-import { NIM_DECIDER_MODEL } from "./models/classifier-models";
+import { NIM_CLASSIFIER_MODELS } from "./models/classifier-models";
 import {
   NIM_IMAGES_API,
   NIM_IMAGE_MODELS,
@@ -25,12 +25,12 @@ import { STATIC_MODELS, STATIC_MODEL_MAP, classifyThinkingFormat } from "./model
 export type ProviderModelEntry =
   | (typeof STATIC_MODELS)[number]
   | NimImageModelConfig
-  | typeof NIM_DECIDER_MODEL;
+  | (typeof NIM_CLASSIFIER_MODELS)[number];
 
 export const PROVIDER_MODEL_CONFIGS: ProviderModelEntry[] = [
   ...STATIC_MODELS,
   ...NIM_IMAGE_MODELS,
-  NIM_DECIDER_MODEL,
+  ...NIM_CLASSIFIER_MODELS,
 ];
 
 const NIM_DEBUG_LOG = join(homedir(), ".pi", "nim-debug.log");
@@ -173,7 +173,7 @@ export default async function (pi: ExtensionAPI) {
       [NIM_IMAGES_API]: { generateImages: generateNimImages },
     },
     classifiers: {
-      [NIM_DECIDER_MODEL.api]: nimClassifiers,
+      "typesafe-system-one": nimClassifiers,
     },
   });
 

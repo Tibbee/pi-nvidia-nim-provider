@@ -67,56 +67,55 @@ try {
   assert.equal(registry.getModelsOfType("image", "nvidia-nim").length, 2);
   assert.equal(registry.getModelsOfType("chat", "nvidia-nim").length, 13);
   const classifiers = registry.getModelsOfType("classifier", "nvidia-nim");
-  assert.equal(classifiers.length, 1);
-  const [decider] = classifiers;
-  assert.ok(decider);
-  assert.equal(decider.id, "perplexity-ai/pplx-decider-v1.3");
-  assert.equal(decider.api, "typesafe-system-one");
-  assert.deepEqual(decider.input, ["text"]);
-  assert.equal(registry.getModelOfType("chat", "nvidia-nim", decider.id), undefined);
-  assert.ok(registry.getModelOfType("chat", "nvidia-nim", "moonshotai/kimi-k3.1-pro"));
-  assert.ok(registry.getModelOfType("chat", "nvidia-nim", "thinkingmachines/inkling-2-small"));
+  assert.deepEqual(classifiers.map(m => m.id).sort(), ["nvidia/nemotron-3.5-decision-8b", "perplexity-ai/pplx-decider-v1.3"]);
+  for (const decider of classifiers) {
+    assert.equal(decider.api, "typesafe-system-one");
+    assert.deepEqual(decider.input, ["text"]);
+    assert.equal(registry.getModelOfType("chat", "nvidia-nim", decider.id), undefined);
+    assert.ok(registry.getModelOfType("chat", "nvidia-nim", "moonshotai/kimi-k3.1-pro"));
+    assert.ok(registry.getModelOfType("chat", "nvidia-nim", "thinkingmachines/inkling-2-small"));
 
-  const state = { ticket: "I was charged twice.", account: { plan: "test" } };
-  const billing = {
-    type: "bool" as const, instructions: "Is this a billing issue?",
-    criteria: { true: "Billing", false: "Other" },
-  };
-  const updatedText = "Revised ticket: I was charged twice.";
-  const updatedState = { ticket: updatedText };
-  const payloadCases: Array<{
-    name: string;
-    edit: (payload: { state: unknown }) => unknown;
-    expectedState: string;
-  }> = [
-    { name: "no change", edit: () => undefined, expectedState: JSON.stringify(state) },
-    { name: "text replacement", edit: (payload) => ({ ...payload, state: updatedText }), expectedState: updatedText },
-    { name: "JSON replacement", edit: (payload) => ({ ...payload, state: updatedState }), expectedState: JSON.stringify(updatedState) },
-    { name: "JSON mutation", edit: (payload) => { payload.state = updatedState; }, expectedState: JSON.stringify(updatedState) },
-  ];
-  for (const { name, edit, expectedState } of payloadCases) {
-    const result = await registry.classify(decider, { state, questions: { billing } }, {
-      maxRetries: 0,
-      async onPayload(payload: unknown) {
-        assert.ok(payload && typeof payload === "object" && "state" in payload);
-        assert.equal(payload.state, JSON.stringify(state));
-        return edit(payload);
-      },
-      async fetch(url: unknown, init?: RequestInit) {
-        assert.equal(String(url), "https://integrate.api.nvidia.com/v1/systemone");
-        assert.equal(init?.method, "POST");
-        assert.equal(new Headers(init?.headers).get("authorization"), "Bearer dummy-test-key");
-        assert.deepEqual(JSON.parse(String(init?.body)), {
-          model: decider.id,
-          state: expectedState,
-          questions: { billing: { ...billing, type: "noul" } },
-        });
-        return Response.json({ answers: { billing: { type: "noul", noul: 0.97 } }, usage: { input_tokens: 32 } });
-      },
-    });
-    assert.equal(result.stopReason, "stop", `${name}: ${result.errorMessage}`);
-    assert.deepEqual(result.answers, { billing: { type: "bool", probability: 0.97 } });
-    assert.equal(result.usage?.input, 32);
+    const state = { ticket: "I was charged twice.", account: { plan: "test" } };
+    const billing = {
+      type: "bool" as const, instructions: "Is this a billing issue?",
+      criteria: { true: "Billing", false: "Other" },
+    };
+    const updatedText = "Revised ticket: I was charged twice.";
+    const updatedState = { ticket: updatedText };
+    const payloadCases: Array<{
+      name: string;
+      edit: (payload: { state: unknown }) => unknown;
+      expectedState: string;
+    }> = [
+      { name: "no change", edit: () => undefined, expectedState: JSON.stringify(state) },
+      { name: "text replacement", edit: (payload) => ({ ...payload, state: updatedText }), expectedState: updatedText },
+      { name: "JSON replacement", edit: (payload) => ({ ...payload, state: updatedState }), expectedState: JSON.stringify(updatedState) },
+      { name: "JSON mutation", edit: (payload) => { payload.state = updatedState; }, expectedState: JSON.stringify(updatedState) },
+    ];
+    for (const { name, edit, expectedState } of payloadCases) {
+      const result = await registry.classify(decider, { state, questions: { billing } }, {
+        maxRetries: 0,
+        async onPayload(payload: unknown) {
+          assert.ok(payload && typeof payload === "object" && "state" in payload);
+          assert.equal(payload.state, JSON.stringify(state));
+          return edit(payload);
+        },
+        async fetch(url: unknown, init?: RequestInit) {
+          assert.equal(String(url), "https://integrate.api.nvidia.com/v1/systemone");
+          assert.equal(init?.method, "POST");
+          assert.equal(new Headers(init?.headers).get("authorization"), "Bearer dummy-test-key");
+          assert.deepEqual(JSON.parse(String(init?.body)), {
+            model: decider.id,
+            state: expectedState,
+            questions: { billing: { ...billing, type: "noul" } },
+          });
+          return Response.json({ answers: { billing: { type: "noul", noul: 0.97 } }, usage: { input_tokens: 32 } });
+        },
+      });
+      assert.equal(result.stopReason, "stop", `${name}: ${result.errorMessage}`);
+      assert.deepEqual(result.answers, { billing: { type: "bool", probability: 0.97 } });
+      assert.equal(result.usage?.input, 32);
+    }
   }
 
   // Exercise Pi's actual argument validator, not just the tool execute function.

@@ -4,6 +4,17 @@ All notable changes to `pi-extension-nvidia-nim` are documented here.
 
 ## [Unreleased]
 
+## [1.25.0] - 2026-12-17
+
+### Added
+
+- Qwen4 35B A3B for chat, image input, and tool calling with `off`, `low`, `high`, and `xhigh` thinking levels.
+- Nemotron 3.5 Decision 8B for text classification through Pi's System One adapter.
+
+### Removed
+
+- Mistral Large 4. NVIDIA retired the hosted endpoint on December 15.
+
 ## [1.24.0] - 2026-12-10
 
 ### Added

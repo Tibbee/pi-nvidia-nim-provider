@@ -33,7 +33,7 @@ The extension adds NIM-specific request fields and reasoning replay. Pi's built-
 | Inkling 2 Small | minimal / low / medium / high / xhigh / max | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-12-03 | automatic call and round trip probe-passed 2026-12-03 |
 | Inkling 2 Mini | minimal / low / medium / high / xhigh / max | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-12-10 | automatic call and round trip probe-passed 2026-12-10 |
 | Kimi K3.1 Pro | low / medium / high / max | top-level `reasoning_effort` | `reasoning_content` replay supported by schema | documented | documented |
-| Mistral Large 4 | low / medium / high; always-on, no off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content`; replay accepted (probe-passed) | probe-passed 2026-10-30 | round trip probe-passed 2026-10-30 |
+| Qwen4 35B A3B | off / low / high / xhigh | top-level `reasoning_effort`, off sends `none` | separate `reasoning_content`, replay accepted | probe-passed 2026-12-17 | automatic call and round trip probe-passed 2026-12-17 |
 | MiniMax M3.1 Flash | low / medium / high / xhigh / max; no advertised off mode | top-level `reasoning_effort` (probe-passed) | separate `reasoning_content` (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Nemotron 3.5 Bolt E4B | off / on (Pi high) | native `enable_thinking` (probe-passed) | separate `reasoning_content`; none when off (probe-passed) | probe-passed 2026-10-25 | round trip probe-passed |
 | Step 5 Preview | low / medium / high; always-on | top-level `reasoning_effort` (admission probed) | `reasoning_content` (probe-passed) | probe-passed 2026-10-17 | documented |
@@ -83,6 +83,14 @@ At temperature zero, `minimal` and `low` solved a counting problem within 4,096 
 
 All six Pi efforts completed a short arithmetic prompt. `none` still returned separate reasoning, so Pi hides `off`. The hosted route streamed reasoning and text, identified both colors in a synthetic PNG, and completed an automatic tool call and tool-result turn with reasoning replay. NVIDIA lists a 1M-token context. A short request at `max_tokens: 131072` succeeded. [NVIDIA model card](https://build.nvidia.com/thinkingmachines/inkling-2-mini/modelcard)
 
+## Qwen4 35B A3B (2026-12-17)
+
+[Qwen4](https://build.nvidia.com/qwen/qwen4-35b-a3b/modelcard) identified a red PNG and completed a tool call with reasoning replay. One earlier attempt repeated the tool call. Both `none` and `off` suppressed reasoning. NVIDIA accepted `ultra` as well, but Pi has no matching level. The endpoint rejected `minimal`, `medium`, and `max`. The 1,048,576-token context includes reasoning. A short request accepted a 131,072-token output allowance.
+
+## Nemotron 3.5 Decision 8B
+
+Use `nvidia/nemotron-3.5-decision-8b` in the example below to classify text with Nemotron. It supports the same three question types as Decider. [NVIDIA lists a 131,072-token input limit](https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b/modelcard) including the questions and options.
+
 ## Perplexity Decider v1.3
 
 Decider uses NVIDIA's text-only `/v1/systemone` route. Pi's adapter maps `bool` to NVIDIA's `noul` and parses the probabilities and scores. Pass a JSON object as `state`. The extension serializes the final state to text, including changes made by a payload hook. Agents can use it for tasks such as sorting support tickets.
@@ -104,6 +112,10 @@ return result.answers.category;
 ```
 
 [NVIDIA API reference](https://build.nvidia.com/perplexity-ai/pplx-decider-v1-3/apireference)
+
+## Mistral Large 4 retirement
+
+On 2026-12-17, two hosted chat requests for `mistralai/mistral-large-4-1t-a52b` returned HTTP 410 with an end-of-life date of 2026-12-15 09:00 UTC. Version 1.25.0 removes it.
 
 ## Hosted retirement audit 2026-11-30
 

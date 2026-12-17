@@ -261,21 +261,16 @@ export const MODEL_FAMILIES: ModelFamily[] = [
     },
   },
 
-  // Mistral Large 4 accepts top-level reasoning_effort (low/medium/high,
-  // high by default) and returns separate reasoning_content. Probes on
-  // 2026-10-30 rejected none/max with HTTP 400, so no off level is exposed.
-  // Match before the legacy Mistral family to avoid thinking-as-text replay.
+  // Qwen4 accepts top-level effort, including an explicit off value.
   {
-    name: "mistral-large-4",
-    pattern: /^mistralai\/mistral-large-4/,
+    name: "qwen4",
+    pattern: /^qwen\/qwen4-35b-a3b$/,
     compat: {
       supportsDeveloperRole: false,
       supportsReasoningEffort: true,
-      requiresToolResultName: true,
       requiresReasoningContentOnAssistantMessages: true,
       maxTokensField: "max_tokens",
     },
-    thinkingLevelMap: { off: null, minimal: null, low: "low", medium: "medium", high: "high", xhigh: null, max: null },
   },
 
   // Mistral needs tool result names and thinking-as-text.

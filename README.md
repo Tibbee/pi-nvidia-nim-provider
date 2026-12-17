@@ -1,6 +1,6 @@
 # pi-extension-nvidia-nim
 
-Use NVIDIA NIM in Pi for chat, vision, image generation, and text classification. The `nvidia-nim` provider adds model-specific thinking controls for 13 chat models, generates images with FLUX 3 Image Klein or FLUX.2 Klein 4B, and answers typed questions with Perplexity Decider. You can use it alongside Pi's built-in `nvidia` provider.
+Use NVIDIA NIM in Pi for chat, vision, image generation, and text classification. The `nvidia-nim` provider adds model-specific thinking controls for 13 chat models, generates images with FLUX 3 Image Klein or FLUX.2 Klein 4B, and answers typed questions with Nemotron Decision or Perplexity Decider. You can use it alongside Pi's built-in `nvidia` provider.
 
 See the [changelog](CHANGELOG.md) for release history.
 
@@ -110,7 +110,7 @@ If saving fails, the generated images stay available in the session. The client 
 
 ## Chat models and thinking support
 
-The catalog includes Inkling 2 Mini and Small, Kimi K3.1 Pro, Mistral Large 4, MiniMax M3.1 Flash, GLM-5.3 Flash, Step 5 Preview, Laguna XS 2.1, and five Nemotron models (3 Nano Omni, 3 Ultra, 3.5 Bolt E4B, 3.5 Lightning, and 3.5 Super VL).
+The catalog includes Inkling 2 Mini and Small, Kimi K3.1 Pro, Qwen4 35B A3B, MiniMax M3.1 Flash, GLM-5.3 Flash, Step 5 Preview, Laguna XS 2.1, and five Nemotron models (3 Nano Omni, 3 Ultra, 3.5 Bolt E4B, 3.5 Lightning, and 3.5 Super VL).
 
 Pi's thinking options depend on the model. Both Inkling 2 models offer `minimal`, `low`, `medium`, `high`, `xhigh`, and `max`. Nemotron 3.5 Super VL offers `off`, `low`, and `high`. For request formats, streaming results, and tool-call evidence, see the [verified compatibility matrix](docs/chat-model-notes.md#verified-compatibility-matrix).
 
@@ -118,7 +118,7 @@ Reasoning and the final answer share the output budget. Pi fits requests into th
 
 ## Decision model
 
-Perplexity Decider v1.3 answers yes/no questions, chooses among labels, and scores text. With codemode enabled, agents call it through `models.classify()` using the same NVIDIA credentials as chat. Pi lists it under `classifier`. [Decider example](docs/chat-model-notes.md#perplexity-decider-v13)
+Nemotron 3.5 Decision 8B and Perplexity Decider v1.3 answer yes/no questions, choose among labels, and score text. With codemode enabled, agents call either model through `models.classify()` using the same NVIDIA credentials as chat. Pi lists both under `classifier`. [Decider example](docs/chat-model-notes.md#perplexity-decider-v13)
 
 ## Which NVIDIA provider should I use?
 

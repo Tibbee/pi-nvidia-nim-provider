@@ -5,7 +5,7 @@ import {
   type ComparableModel,
 } from "../tools/compare_pi_nvidia";
 import { DEFAULT_NIM_IMAGE_MODEL_ID, NIM_IMAGE_MODELS } from "../models/image-models";
-import { NIM_DECIDER_MODEL } from "../models/classifier-models";
+import { NIM_CLASSIFIER_MODELS } from "../models/classifier-models";
 import { STATIC_MODELS } from "../models/registry";
 
 const officialModels: ComparableModel[] = [
@@ -128,11 +128,11 @@ assert.equal(Object.keys(keyOrderReport.sharedModels[0]!.parameterDifferences).l
 assert.match(comparisonToMarkdown(report), /vendor\/shared-model/);
 assert.match(comparisonToMarkdown(report), /Official-only models/);
 
-const capabilityReport = compareOfficialWithExtension(officialModels, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, NIM_DECIDER_MODEL]);
+const capabilityReport = compareOfficialWithExtension(officialModels, [...STATIC_MODELS, ...NIM_IMAGE_MODELS, ...NIM_CLASSIFIER_MODELS]);
 const rows = capabilityReport.capabilities.rows;
 const rowFor = (id: string) => rows.find((row) => row.id === id)!;
 assert.equal(capabilityReport.counts.extension, STATIC_MODELS.length, "existing counts remain chat-only");
-assert.equal(rows.length, officialModels.length + STATIC_MODELS.length + NIM_IMAGE_MODELS.length + 1);
+assert.equal(rows.length, officialModels.length + STATIC_MODELS.length + NIM_IMAGE_MODELS.length + NIM_CLASSIFIER_MODELS.length);
 assert.deepEqual(rowFor("vendor/shared-model").thinkingLevels, ["off", "minimal", "low", "medium", "high"]);
 assert.deepEqual(rowFor("vendor/official-only").thinkingLevels, ["off"]);
 const glm = rowFor("z-ai/glm-5.3-flash");
@@ -149,7 +149,9 @@ const mini = rowFor("thinkingmachines/inkling-2-mini");
 assert.deepEqual(mini.thinkingLevels, inkling.thinkingLevels);
 assert.deepEqual(mini.imageCapabilities, ["vision"]);
 assert.equal(mini.toolCalling, "probe-verified");
-const decider = rowFor(NIM_DECIDER_MODEL.id);
+assert.equal(rowFor("nvidia/nemotron-3.5-decision-8b").type, "classifier");
+assert.equal(rowFor("qwen/qwen4-35b-a3b").toolCalling, "probe-verified");
+const decider = rowFor("perplexity-ai/pplx-decider-v1.3");
 assert.equal(decider.type, "classifier");
 assert.deepEqual(decider.thinkingLevels, []);
 assert.deepEqual(decider.imageCapabilities, []);
